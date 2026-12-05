@@ -1,0 +1,51 @@
+{
+  "name": "CCI to vCIO Assessment Updates",
+  "description": "Delivers new and updated Xtreme I.C.E. CCI assessments to the mapped vCIO tenant intake.",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "entity",
+      "entity_name": "CCIAssessment",
+      "events": [
+        "create",
+        "update"
+      ],
+      "schedule_mode": null,
+      "cron_expression": null,
+      "one_time_date": null,
+      "timezone": "America/New_York",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "cci_to_vcio_assessment_updates",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "deliver_update": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "notifyVcioCci",
+            "args": {
+              "assessment_id": "${.trigger.entity_id}"
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Deliver CCI assessment to vCIO",
+            "description": "Sends the normalized assessment to the tenant-mapped intake endpoint."
+          }
+        }
+      }
+    ]
+  }
+}
