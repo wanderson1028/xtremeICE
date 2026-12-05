@@ -153,6 +153,61 @@
         "type": "string"
       }
     },
+    "lifecycle_stage": {
+      "type": "string",
+      "enum": [
+        "planned",
+        "scheduled",
+        "data_collection",
+        "testing_in_progress",
+        "technical_validation",
+        "draft_results",
+        "finalized",
+        "remediation_in_progress",
+        "retest_required",
+        "retest_completed",
+        "closed",
+        "archived"
+      ],
+      "description": "Authoritative assessment lifecycle stage shared with Xtreme vCIO"
+    },
+    "lifecycle_events": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      },
+      "description": "Timestamped lifecycle changes, notes, and responsible parties"
+    },
+    "remediation_status": {
+      "type": "string",
+      "enum": [
+        "not_started",
+        "in_progress",
+        "complete",
+        "accepted_risk"
+      ],
+      "default": "not_started"
+    },
+    "retest_status": {
+      "type": "string",
+      "enum": [
+        "not_required",
+        "required",
+        "scheduled",
+        "in_progress",
+        "passed",
+        "failed"
+      ],
+      "default": "not_required"
+    },
+    "finalized_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "closed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
     "evidence_analysis_status": {
       "type": "string",
       "enum": [
