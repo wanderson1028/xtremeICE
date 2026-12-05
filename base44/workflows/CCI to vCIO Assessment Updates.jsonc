@@ -5,21 +5,11 @@
     "condition": null,
     "config": {
       "trigger_type": "entity",
-      "entity_name": "CCIAssessment",
       "events": [
         "create",
         "update"
       ],
-      "schedule_mode": null,
-      "cron_expression": null,
-      "one_time_date": null,
-      "timezone": "America/New_York",
-      "interval_value": null,
-      "interval_unit": null,
-      "interval_anchor": null,
-      "ends_type": "never",
-      "ends_on_date": null,
-      "ends_after_count": null
+      "entity_name": "CCIAssessment"
     }
   },
   "definition": {
