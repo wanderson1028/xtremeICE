@@ -1,5 +1,6 @@
 import { ACTIVE_PROOF_STATUSES, ACTIVE_RUN_STATUSES, classroomRun, classroomSeat, classroomTags, classroomWindow, launchScope, readClassroom, type ClassroomRun } from "./classroom.ts";
 import { capstoneRehearsal } from "./capstone.ts";
+import { capstoneCases } from "./capstoneCases.ts";
 import { operatorAlerts } from "./operatorAlerts.ts";
 import { assignedLab, assignmentActions } from "./assignments.ts";
 import { lifecycleDiagnostics } from "./diagnostics.ts";
@@ -61,6 +62,7 @@ export async function handleLearnerRequest(req:Request,b:any){
  let input:any;try{input=await req.json();}catch{return reply({error:"Invalid JSON"},400);}
  try{
  const action=input.action;
+ if(typeof action==="string" && action.startsWith("capstoneCase")) return reply(await capstoneCases(input,user,b));
  if(typeof action==="string" && action.startsWith("capstone")) return await capstoneRehearsal(input,user);
  if(action==="operatorAlerts")return reply(await operatorAlerts(b,user,req));
  if(action==="lifecycleDiagnostics")return reply(await lifecycleDiagnostics(b,user));
