@@ -30,7 +30,8 @@ export default function CapstoneRehearsal() {
     try {
       if (!token.current) token.current = crypto.randomUUID().replaceAll("-","");
       let result = await invoke(action,{step,confirm:"ONE_CAPSTONE_SEAT",runToken:token.current});
-      if (result.stackId) setStack(result.stackId);
+      if ("stackId" in result) setStack(result.stackId);
+      if (result.status === "ABSENT") token.current = "";
       if (action === "capstonePreflight") setChecked(true);
       if (action === "capstoneStatus") setStatus(result.status);
       if (action === "capstoneStart") setStatus("CREATE_IN_PROGRESS");
