@@ -46,6 +46,10 @@
       "type": "object",
       "description": "Learner's dated timeline, containment rationale and recovery handoff."
     },
+    "capstone_final_submission": {
+      "type": "object",
+      "description": "Final signed-in learner worksheet and timestamp, retained apart from draft edits and environment cleanup."
+    },
     "capstone_grade": {
       "type": "object",
       "description": "Instructor's criterion decisions and reviewed submission with AWS observation references."
