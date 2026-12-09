@@ -1,6 +1,6 @@
 {
   "AWSTemplateFormatVersion": "2010-09-09",
-  "Description": "Reusable AWS Scheduler execution role for the two Security+ rehearsal seats in the learner pilot account.",
+  "Description": "Security+ capstone additions to the existing Design Studio learner pilot. Scope covers two named rehearsal stacks.",
   "Rules": {
     "LearnerPilotOnly": {
       "Assertions": [
@@ -70,6 +70,169 @@
             }
           }
         ]
+      }
+    },
+    "RehearsalCaller": {
+      "Type": "AWS::IAM::Policy",
+      "Properties": {
+        "PolicyName": "SecurityPlusIRRehearsalStacks",
+        "Users": [
+          "design-studio-learner-pilot"
+        ],
+        "PolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Sid": "ReadCapstone",
+              "Effect": "Allow",
+              "Action": [
+                "cloudformation:DescribeStacks"
+              ],
+              "Resource": [
+                "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat01/*",
+                "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat02/*"
+              ]
+            },
+            {
+              "Sid": "CreateCapstone",
+              "Effect": "Allow",
+              "Action": [
+                "cloudformation:CreateStack"
+              ],
+              "Resource": [
+                "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat01/*",
+                "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat02/*"
+              ],
+              "Condition": {
+                "StringEquals": {
+                  "cloudformation:RoleArn": "arn:aws:iam::935838375949:role/DesignStudioLearnerCloudFormationRole",
+                  "aws:RequestTag/ManagedBy": "ExtremeICE-DesignStudio-Learner"
+                }
+              }
+            },
+            {
+              "Sid": "FinishCapstone",
+              "Effect": "Allow",
+              "Action": [
+                "cloudformation:DeleteStack"
+              ],
+              "Resource": [
+                "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat01/*",
+                "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat02/*"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "RehearsalNetwork": {
+      "Type": "AWS::IAM::Policy",
+      "Properties": {
+        "PolicyName": "SecurityPlusIRRoutesAndExpiry",
+        "Roles": [
+          "DesignStudioLearnerCloudFormationRole"
+        ],
+        "PolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Sid": "DescribeRouteTables",
+              "Effect": "Allow",
+              "Action": [
+                "ec2:DescribeRouteTables"
+              ],
+              "Resource": "*",
+              "Condition": {
+                "StringEquals": {
+                  "aws:RequestedRegion": "us-east-1"
+                }
+              }
+            },
+            {
+              "Sid": "CreateTaggedRouteTables",
+              "Effect": "Allow",
+              "Action": [
+                "ec2:CreateRouteTable"
+              ],
+              "Resource": "arn:aws:ec2:us-east-1:935838375949:route-table/*",
+              "Condition": {
+                "StringEquals": {
+                  "aws:RequestTag/Lab": "SecurityPlusIR",
+                  "aws:RequestTag/ManagedBy": "ExtremeICE-DesignStudio-Learner"
+                }
+              }
+            },
+            {
+              "Sid": "CreateTablesInCapstoneVpcs",
+              "Effect": "Allow",
+              "Action": [
+                "ec2:CreateRouteTable"
+              ],
+              "Resource": "arn:aws:ec2:us-east-1:935838375949:vpc/*",
+              "Condition": {
+                "StringEquals": {
+                  "ec2:ResourceTag/Lab": "SecurityPlusIR"
+                }
+              }
+            },
+            {
+              "Sid": "TagTablesOnCreate",
+              "Effect": "Allow",
+              "Action": [
+                "ec2:CreateTags"
+              ],
+              "Resource": "arn:aws:ec2:us-east-1:935838375949:route-table/*",
+              "Condition": {
+                "StringEquals": {
+                  "ec2:CreateAction": "CreateRouteTable"
+                }
+              }
+            },
+            {
+              "Sid": "OperateCapstoneRoutes",
+              "Effect": "Allow",
+              "Action": [
+                "ec2:CreateRoute",
+                "ec2:DeleteRoute",
+                "ec2:DeleteRouteTable",
+                "ec2:AssociateRouteTable",
+                "ec2:DisassociateRouteTable"
+              ],
+              "Resource": [
+                "arn:aws:ec2:us-east-1:935838375949:route-table/*",
+                "arn:aws:ec2:us-east-1:935838375949:subnet/*"
+              ],
+              "Condition": {
+                "StringEquals": {
+                  "ec2:ResourceTag/Lab": "SecurityPlusIR"
+                }
+              }
+            },
+            {
+              "Sid": "ManageCapstoneSchedules",
+              "Effect": "Allow",
+              "Action": [
+                "scheduler:CreateSchedule",
+                "scheduler:GetSchedule",
+                "scheduler:DeleteSchedule"
+              ],
+              "Resource": "arn:aws:scheduler:us-east-1:935838375949:schedule/default/securityplus-ir-*"
+            },
+            {
+              "Sid": "PassExpiryRole",
+              "Effect": "Allow",
+              "Action": [
+                "iam:PassRole"
+              ],
+              "Resource": "arn:aws:iam::935838375949:role/DesignStudioCapstoneExpiry",
+              "Condition": {
+                "StringEquals": {
+                  "iam:PassedToService": "scheduler.amazonaws.com"
+                }
+              }
+            }
+          ]
+        }
       }
     }
   }
