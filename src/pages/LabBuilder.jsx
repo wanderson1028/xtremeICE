@@ -57,10 +57,16 @@ export default function LabBuilder() {
   useEffect(() => {
     if (existing) {
       const content = existing.lab_content || {};
+      const savedTasks = existing.tags?.includes("aws-ir-capstone") && Array.isArray(content.tasks)
+        ? content.tasks.map(task => {
+            const original = securityPlusCapstone.lab_content.tasks.find(item => item.id === task.id);
+            return original ? { ...task, points: task.points ?? original.points, task_type: task.task_type ?? original.task_type } : task;
+          })
+        : content.tasks;
       setForm({
         ...DEFAULT_FORM,
         ...existing,
-        lab_content: { ...content, tasks: normalizeTasks(content.tasks) },
+        lab_content: { ...content, tasks: normalizeTasks(savedTasks) },
       });
     }
   }, [existing]);
