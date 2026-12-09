@@ -45,8 +45,17 @@ test("expiry exists before billable infrastructure and targets the unique stack 
   assert.equal(r.ExpireSeat.Properties.Target.Input["Fn::Sub"],'{"StackName":"${AWS::StackId}"}');
   const scopes = access.Resources.ExpiryRole.Properties.Policies[0].PolicyDocument.Statement[0];
   assert.equal(scopes.Action,"cloudformation:DeleteStack");
-  assert.equal(scopes.Resource.length,2);
-  assert.ok(scopes.Resource.every(x=>/stack\/ExtremeICE-SecurityPlus-IR-Seat0[12]\/\*$/.test(x)));
+  const names=Array.from({length:16},(_,i)=>"ExtremeICE-SecurityPlus-IR-Seat"+String(i+1).padStart(2,"0"));
+  const arns=names.map(name=>"arn:aws:cloudformation:us-east-1:935838375949:stack/"+name+"/*");
+  assert.deepEqual(scopes.Resource,arns);
+  assert.deepEqual(seat.Rules.LearnerPilotOnly.Assertions.at(-1).Assert["Fn::Contains"],[names,{Ref:"AWS::StackName"}]);
+  const original=access.Resources.RehearsalCaller.Properties.PolicyDocument.Statement;
+  const expanded=access.Resources.AdditionalRehearsalSeats.Properties.PolicyDocument.Statement;
+  for (const [i,statement] of original.entries()) {
+    assert.deepEqual([...statement.Resource,...expanded[i].Resource],arns);
+    assert.deepEqual(expanded[i].Action,statement.Action);
+    assert.deepEqual(expanded[i].Condition,statement.Condition);
+  }
 });
 
 test("guest scripts parse and recovery restores the client evidence digest", t => {
