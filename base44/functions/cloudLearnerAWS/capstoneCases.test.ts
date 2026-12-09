@@ -164,6 +164,38 @@ Deno.test("a guest still registering leaves a retryable observation and the same
   equal((await f.api(a,"Poll",{case_id:id,operation_id:retry.body.operation_id})).body.status,"completed");
 }));
 
+Deno.test("sixteen assigned owners can share a class window and retain independent results",()=>withFixture(async f=>{
+  const learners=Array.from({length:16},(_,i)=>({id:(i+32).toString(16).padStart(24,"0"),email:"class-"+i+"@example.invalid",role:"user"}));
+  f.tables.User.push(...learners);
+  const cases=[];
+  for (const [i,learner] of learners.entries()) {
+    const response=await open(f,learner,i+1);
+    equal(response.status,200);
+    const id=response.body.seat.id;
+    equal((await start(f,learner,id)).status,200);
+    cases.push(id);
+  }
+  const listing=(await f.api(teacher,"List",{view:"instructor"})).body;
+  equal([listing.seat_count,listing.cases.length,f.stacks.size],[16,16,32]);
+  for (const [i,learner] of learners.entries()) {
+    const id=cases[i];
+    equal((await f.api(learner,"List")).body.cases.map((row:any)=>row.id),[id]);
+    for(const peer of cases.filter(other=>other!==id))equal((await f.api(learner,"Read",{case_id:peer})).status,403);
+    equal((await f.api(learner,"Step",{case_id:cases[(i+1)%16],step:"contain"})).status,403);
+    const observed=await f.api(learner,"Step",{case_id:id,step:"evidence"});
+    equal((await f.api(learner,"Poll",{case_id:id,operation_id:observed.body.operation_id})).body.status,"completed");
+    equal((await f.api(learner,"Submit",{case_id:id,timeline:"Case "+i,decision:"",handoff:"",final:true})).status,200);
+    const criteria=i%2===0?["correlation"]:[];
+    equal((await f.api(teacher,"Mark",{case_id:id,criteria})).body.grade.score,i%2===0?15:0);
+  }
+  for(const [i,learner] of learners.entries()) {
+    equal((await f.api(learner,"Finish",{case_id:cases[i]})).status,200);
+    const retained=(await f.api(learner,"Read",{case_id:cases[i]})).body;
+    equal([retained.seat.grade.score,retained.seat.submission.timeline,retained.history.length],[i%2===0?15:0,"Case "+i,1]);
+  }
+  equal([...new Set(f.stacks.values())].filter(s=>s.status==="DELETE_COMPLETE").length,16);
+}));
+
 Deno.test("concurrent final submissions preserve exactly one learner worksheet",()=>withFixture(async f=>{
   const id=(await open(f,a,1)).body.seat.id;await start(f,a,id);
   const submit=(timeline:string)=>f.api(a,"Submit",{case_id:id,timeline,decision:"",handoff:"",final:true});
