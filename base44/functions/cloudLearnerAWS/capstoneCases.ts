@@ -18,7 +18,7 @@ const activeWindow = (row:any) => !!row.capstone_window && Date.parse(row.capsto
 const owner = (row:any,user:any) => row.capstone_window?.owner_id === user.id && row.user_email.toLowerCase() === String(user.email).toLowerCase();
 const publicRow = (row:any) => ({id:row.id,seat:row.capstone_window.slot,learner:row.user_email,title:row.capstone_window.title,
   expires:row.capstone_window.expires,opened:row.created_date,started:!!row.capstone_stack_id,finished:row.capstone_finished_at || null,
-  grade:row.capstone_grade || null,submission:row.capstone_submission || null,tasks:row.capstone_window.tasks,pass:row.capstone_window.pass});
+  grade:row.capstone_grade || null,submission:row.capstone_final_submission || row.capstone_submission || null,submitted:!!row.capstone_final_submission,tasks:row.capstone_window.tasks,pass:row.capstone_window.pass});
 
 function freezeTemplate(t:any) {
   if (!t?.tags?.includes("aws-ir-capstone") || !Array.isArray(t.lab_content?.tasks)) throw invalid("The reviewed capstone is unavailable.",409);
@@ -45,11 +45,13 @@ function publicOp(op:any) {
 }
 
 export function markCapstone(row:any,ops:any[],selected:unknown,reviewer:string) {
-  if (!row.capstone_submission) throw invalid("A written submission is required before marking.",409);
+  const submitted=row.capstone_final_submission || row.capstone_submission;
+  if (!submitted) throw invalid("A written submission is required before marking.",409);
   if (!Array.isArray(selected) || selected.some(key=>!manual.includes(key))) throw invalid("Choose written rubric criteria only.");
-  const submitted=row.capstone_submission;
   const awarded=new Set(selected.filter(key=>submitted[key==="correlation" || key==="impact" ? "timeline" : key==="reason" ? "decision" : "handoff"]?.trim()));
-  const observed=ops.filter(o=>o.status==="completed" && o.result?.success===true && o.result?.stack===row.capstone_stack_id);
+  const cutoff=row.capstone_final_submission?.submitted_at || row.capstone_finished_at || row.capstone_window.expires;
+  const observed=ops.filter(o=>o.status==="completed" && o.result?.success===true &&
+    o.result?.stack===row.capstone_stack_id && Date.parse(o.created_date)<=Date.parse(cutoff));
   function chain(...steps:string[]) {
     const ids:string[]=[];
     let last="";
@@ -110,13 +112,14 @@ export async function capstoneCases(input:any,user:any,b:any) {
   if (action==="capstoneCaseRead") return {seat:publicRow(row),history:(await history()).map(publicOp)};
   if (action==="capstoneCaseMark") {
     if (!admin) throw invalid("Instructor access required.",403);
-    if (activeWindow(row)) throw invalid("Close the seat or wait for expiry before marking.",409);
+    if (activeWindow(row) && !row.capstone_final_submission) throw invalid("The learner can submit the final worksheet, or you can mark a saved worksheet after the window closes.",409);
     const grade=markCapstone(row,await history(),input.criteria,user.id);
     await assignments.update(row.id,{capstone_grade:grade});
     return {grade};
   }
   const isOwner=owner(row,user);
   if (!isOwner && !(admin && ["capstoneCaseStatus","capstoneCaseFinish"].includes(action))) throw invalid("Only the assigned learner can perform this action.",403);
+  if (row.capstone_final_submission && ["capstoneCaseSubmit","capstoneCaseStep","capstoneCaseStart"].includes(action)) throw invalid("The final worksheet has been submitted.",409);
   if (action==="capstoneCaseSubmit") {
     if (!activeWindow(row) || !row.capstone_stack_id) throw invalid("The seat is closed or has not started.",409);
     const fields:Record<string,string>={};
@@ -126,7 +129,7 @@ export async function capstoneCases(input:any,user:any,b:any) {
     }
     if (!Object.values(fields).some(Boolean)) throw invalid("Enter at least one response.");
     const submission={...fields,submitted_at:now(),author:user.id};
-    await assignments.update(row.id,{capstone_submission:submission});
+    await assignments.update(row.id,input.final===true ? {capstone_final_submission:submission} : {capstone_submission:submission});
     return {submission};
   }
   if (!["capstoneCaseStart","capstoneCaseStatus","capstoneCaseFinish","capstoneCaseStep","capstoneCasePoll"].includes(action)) throw invalid("Unknown capstone action.");
