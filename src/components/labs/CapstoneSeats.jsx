@@ -64,7 +64,7 @@ function Seat({ entry, instructor, reload }) {
   const start=()=>perform(async()=>{const r=await call("Start",{confirm:"START_ONE_SEAT"});setState(r.status);});
   const finish=()=>perform(async()=>{const r=await call("Finish");setState(r.status);await reload();});
   const run=step=>perform(async()=>{const r=await call("Step",{step});setOp(r.operation_id);});
-  const save=()=>perform(async()=>{await call("Submit",Object.fromEntries(written.map(([k])=>[k,answers[k]||""])));setMessage("Worksheet saved.");});
+  const save=(final=false)=>perform(async()=>{await call("Submit",{...Object.fromEntries(written.map(([k])=>[k,answers[k]||""])),final});setMessage(final?"Final worksheet submitted.":"Worksheet saved.");});
   const grade=()=>perform(async()=>{const r=await call("Mark",{criteria:marks});setMessage("Score saved: "+r.grade.score+"/100.");await reload();});
   const allCriteria=seat.tasks.flatMap(t=>t.criteria);
   const locked=busy || (!!op && !closed);
@@ -73,17 +73,18 @@ function Seat({ entry, instructor, reload }) {
     {!instructor&&<Link className="text-sky-300 underline" to={"/LearnerWorkspace?capstone="+seat.id}>Open saved case</Link>}
     <p>{closed?"Window closed":"Window closes "+new Date(seat.expires).toLocaleTimeString()}{" · "}{state || (seat.started?"Checking AWS":"Awaiting launch")}</p>
     {!instructor && !closed && !seat.started && <button type="button" className={controls} disabled={locked} onClick={start}>Start my three-machine seat</button>}
-    {!instructor && seat.started && !closed && <>
+    {!instructor && seat.started && !closed && !seat.submitted && <>
       <div>{seat.tasks.map(t=><p key={t.id} className="mb-2"><strong>{t.title}.</strong> {t.instructions}</p>)}</div>
       <div className="flex flex-wrap gap-2">{steps.map(([step,label])=><button type="button" className={controls} key={step} disabled={locked || state!=="CREATE_COMPLETE"} onClick={()=>run(step)}>{label}</button>)}</div>
       {op&&<p role="status">Waiting for the guest observation…</p>}
       {written.map(([key,label])=><label key={key} className="block">{label}<textarea className={inputStyle} maxLength={4000} value={answers[key]||""} onChange={e=>setAnswers(a=>({...a,[key]:e.target.value}))}/></label>)}
-      <button type="button" className={controls} disabled={locked} onClick={save}>Save my worksheet</button>
+      <button type="button" className={controls} disabled={locked} onClick={()=>save()}>Save my worksheet</button>
+      <button type="button" className={controls} disabled={locked} onClick={()=>{if(window.confirm("Submit your final worksheet? Your work will be ready for marking and guest actions will close."))save(true);}}>Submit final worksheet</button>
     </>}
-    {seat.submission&&<details open={instructor||closed}><summary>Saved worksheet</summary>{written.map(([k,label])=><p key={k} className="whitespace-pre-wrap"><strong>{label}.</strong> {seat.submission[k]||"No response"}</p>)}</details>}
+    {seat.submission&&<details open={instructor||closed}><summary>{seat.submitted?"Final worksheet":"Saved worksheet"}</summary>{written.map(([k,label])=><p key={k} className="whitespace-pre-wrap"><strong>{label}.</strong> {seat.submission[k]||"No response"}</p>)}</details>}
     {!!history.length&&<details open><summary>Guest observations ({history.length})</summary><ul className="space-y-2">{history.map(h=><li key={h.id}><strong>{h.step} · {h.status}</strong><pre className="whitespace-pre-wrap break-words">{h.message}</pre>
       {!instructor && h.status==="pending" && !closed && !op && <button type="button" className={controls} onClick={()=>setOp(h.id)}>Check this observation</button>}</li>)}</ul></details>}
-    {instructor && closed && seat.submission && <fieldset className="space-y-2"><legend>Mark the written criteria</legend>
+    {instructor && (closed || seat.submitted) && seat.submission && <fieldset className="space-y-2"><legend>Mark the written criteria</legend>
       {allCriteria.filter(c=>manual.includes(c.check)).map(c=><label key={c.check} className="block"><input type="checkbox" checked={marks.includes(c.check)} onChange={e=>setMarks(prev=>e.target.checked?[...prev,c.check]:prev.filter(k=>k!==c.check))}/> {c.description} ({c.points})</label>)}
       <p>Connectivity and recovery points use the saved AWS observations.</p>
       <button type="button" className={controls} disabled={locked} onClick={grade}>Save rubric score</button>
