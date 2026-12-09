@@ -153,7 +153,7 @@ Deno.test("concurrent final submissions preserve exactly one learner worksheet",
 Deno.test("an HTTP error response still demonstrates an open management path",async()=>{
   for(const [managementCode,passed] of [[0,false],[7,true],[28,true],[3,false]] as const){
     const stub='curl() { case "$*" in *8443*) return '+managementCode+' ;; *) echo "Release status: HOLD"; return 0 ;; esac; }';
-    const r=await new Deno.Command("bash",{args:["-c",stub+"\\n"+guestActions.paired.command],stdout:"piped",stderr:"piped"}).output();
+    const r=await new Deno.Command("bash",{args:["-c",stub+"\n"+guestActions.paired.command],stdout:"piped",stderr:"piped"}).output();
     equal(r.success,passed);
   }
 });
