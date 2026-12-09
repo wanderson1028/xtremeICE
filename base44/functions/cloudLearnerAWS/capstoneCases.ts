@@ -82,10 +82,11 @@ export async function capstoneCases(input:any,user:any,b:any) {
     const staff=input.view==="instructor";
     if (staff && !admin) throw invalid("Instructor access required.",403);
     const rows=await assignments.filter(staff ? assignmentScope : {...assignmentScope,user_email:user.email},"-created_date",100);
-    return {cases:rows.filter((r:any)=>r.capstone_window && (staff || owner(r,user))).map(publicRow)};
+    return {template_id:templateId,cases:rows.filter((r:any)=>r.capstone_window && (staff || owner(r,user))).map(publicRow)};
   }
   if (action==="capstoneCaseOpen") {
     if (!admin) throw invalid("Instructor access required.",403);
+    if (input.template_id!==templateId) throw invalid("Open the saved Security+ rehearsal template before assigning seats.",409);
     if (![1,2].includes(input.seat) || input.confirm!=="OPEN_ONE_WINDOW") throw invalid("Choose one of the two rehearsal seats.");
     const learner=(await db.User.filter({id:input.user_id}))[0];
     if (learner?.role!=="user" || !learner.email) throw invalid("Select an existing learner.");
