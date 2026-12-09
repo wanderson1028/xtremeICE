@@ -21,7 +21,7 @@ export async function assignmentActions(action:string,input:any,b:any,user:any){
   const labs=await Promise.all(templates.filter((t:any)=>assessGuidedTemplate(t).ready).map(async(t:any)=>({id:t.id,title:t.title,description:t.description||"",instructions:t.lab_content.tasks[0].instructions,template_hash:await hash(JSON.stringify(freezeGuidedTemplate(t)))})));
   return {labs,aws_capacity:classroom.mode==="classroom"
    ? {mode:"classroom",seats:classroom.config.seats.length,opens_at:classroom.config.opens_at,expires_at:classroom.config.expires_at}
-   : {mode:classroom.mode,seats:classroom.mode==="pilot"?1:0},users:users.map((u:any)=>({id:u.id,email:u.email,name:u.full_name||u.email})),assignments:assignments.filter((a:any)=>labs.some(l=>l.id===a.lab_id)).map((a:any)=>({id:a.id,template_id:a.lab_id,user_email:a.user_email}))};
+   : {mode:classroom.mode,seats:classroom.mode==="pilot"?1:0},users:users.map((u:any)=>({id:u.id,email:u.email,name:u.full_name||u.email,role:u.role})),assignments:assignments.filter((a:any)=>labs.some(l=>l.id===a.lab_id)).map((a:any)=>({id:a.id,template_id:a.lab_id,user_email:a.user_email}))};
  }
  if(action==="assignLab"){
   const template=(await b.asServiceRole.entities.LabTemplate.filter({id:input.template_id}))[0];
