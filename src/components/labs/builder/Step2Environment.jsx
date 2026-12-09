@@ -1,5 +1,6 @@
 import React from "react";
 import CapstoneRehearsal from "./CapstoneRehearsal";
+import CapstoneSeats from "../CapstoneSeats";
 import seatTemplateUrl from "../../../../base44/functions/cloudLearnerAWS/capstoneSeat.json?url";
 import { useQuery } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
@@ -23,6 +24,7 @@ export default function Step2Environment({ form, updateForm }) {
       <p>Instructor rehearsal required before learner assignment. Score the timeline, containment decision and recovery evidence using the task rubric.</p>
       <a href={seatTemplateUrl} download="security-plus-ir-seat.json" className="text-sky-300 underline">Download the AWS seat template</a>
       <CapstoneRehearsal />
+      <CapstoneSeats instructor />
     </section>
   );
 
