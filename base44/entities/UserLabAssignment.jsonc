@@ -30,6 +30,26 @@
       ],
       "description": "Parent service this lab belongs to"
     },
+    "capstone_window": {
+      "type": "object",
+      "description": "Instructor-issued Security+ seat reservation, owner, frozen task rubric, launch plan and fixed deadline."
+    },
+    "capstone_stack_id": {
+      "type": "string",
+      "description": "Immutable AWS stack ARN for this one-attempt reservation."
+    },
+    "capstone_finished_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "capstone_submission": {
+      "type": "object",
+      "description": "Learner's dated timeline, containment rationale and recovery handoff."
+    },
+    "capstone_grade": {
+      "type": "object",
+      "description": "Instructor's criterion decisions and reviewed submission with AWS observation references."
+    },
     "proxmox_launch": {
       "type": "object",
       "description": "Server-owned launch request and the published exercise saved at the time of launch.",
