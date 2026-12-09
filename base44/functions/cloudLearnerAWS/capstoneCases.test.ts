@@ -20,7 +20,7 @@ function fixture() {
         const matched=rows.filter(r=>Object.entries(q).every(([key,term]:any)=>typeof term==="object" && term.$gte ? r[key]>=term.$gte : r[key]===term));
         return clone((order?.startsWith("-")?matched.reverse():matched).slice(0,limit));
       },
-      create:async(data:any)=>{const r={...clone(data),id:(++seq).toString(16).padStart(24,"0"),created_date:new Date(Date.now()+clock++).toISOString()};rows.push(r);return clone(r);},
+      create:async(data:any)=>{const r={...clone(data),id:(++seq).toString(16).padStart(24,"0"),created_date:new Date(Date.now()-30000+clock++).toISOString()};rows.push(r);return clone(r);},
       update:async(id:string,data:any)=>{const r=rows.find(x=>x.id===id);if(!r)throw new Error("Missing row");Object.assign(r,clone(data));return clone(r);},
     };
   }});
@@ -113,7 +113,14 @@ Deno.test("two assigned capstones isolate rosters, private guests, submissions, 
   equal(f.sent.filter(x=>x.startsWith("i-2")).length,2);
   for(const [u,id] of [[a,ca],[b,cb]] as const)equal((await f.api(u,"Submit",{case_id:id,timeline:"UTC evidence",decision:"Narrow rule",handoff:u===a?"Recovery proof":""})).status,200);
   equal((await f.api(teacher,"Mark",{case_id:ca,criteria:[]})).status,409);
+  equal((await f.api(a,"Submit",{case_id:ca,timeline:"UTC evidence",decision:"Narrow rule",handoff:"Recovery proof",final:true})).status,200);
+  equal((await f.api(a,"Step",{case_id:ca,step:"restore"})).status,409);
+  equal((await f.api(a,"Submit",{case_id:ca,timeline:"edit",decision:"",handoff:""})).status,409);
+  const readyGrade=await f.api(teacher,"Mark",{case_id:ca,criteria:["correlation","impact","reason","handoff"]});
+  equal(readyGrade.body.grade.score,100);
+  equal((await f.api(a,"Status",{case_id:ca})).body.status,"CREATE_COMPLETE");
   equal((await f.api(a,"Finish",{case_id:ca})).status,200);
+  equal((await f.api(a,"Read",{case_id:ca})).body.seat.grade,readyGrade.body.grade);
   equal((await f.api(b,"Status",{case_id:cb})).body.status,"CREATE_COMPLETE");
   equal((await start(f,a,ca)).status,409);
   equal((await f.api(a,"Submit",{case_id:ca,timeline:"changed",decision:"",handoff:""})).status,409);
