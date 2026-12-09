@@ -98,6 +98,10 @@
                 "minimum": 0,
                 "description": "The task point weight. Structured criterion weights must add up to this value."
               },
+              "task_type": {
+                "type": "string",
+                "description": "Authored task category shown in the Lab Builder."
+              },
               "validation_criteria": {
                 "type": "array",
                 "description": "Structured success criteria for scoring, rubrics, and lab QA",
