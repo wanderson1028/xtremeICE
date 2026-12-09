@@ -8,6 +8,12 @@ const weights:Record<string,number> = {correlation:15,impact:15,reason:10,blocke
 const manual = ["correlation","impact","reason","handoff"];
 const invalid = (message:string,status=400) => Object.assign(new Error(message), {name:"CAPSTONE_REQUEST",status});
 const now = () => new Date().toISOString();
+async function reservations(assignments:any) {
+  const since = new Date(Date.now()-90*60000-60000).toISOString();
+  const rows = await assignments.filter({...assignmentScope,created_date:{$gte:since}},"created_date",101);
+  if (rows.length>=101) throw invalid("Review recent seat reservations before opening another window.",409);
+  return rows.filter(activeWindow).sort((a:any,b:any)=>a.created_date.localeCompare(b.created_date) || a.id.localeCompare(b.id));
+}
 const activeWindow = (row:any) => !!row.capstone_window && Date.parse(row.capstone_window.expires) > Date.now() && !row.capstone_finished_at;
 const owner = (row:any,user:any) => row.capstone_window?.owner_id === user.id && row.user_email.toLowerCase() === String(user.email).toLowerCase();
 const publicRow = (row:any) => ({id:row.id,seat:row.capstone_window.slot,learner:row.user_email,title:row.capstone_window.title,
@@ -71,16 +77,17 @@ export async function capstoneCases(input:any,user:any,b:any) {
   const action=input.action;
   const admin=user.role==="admin";
   if (action==="capstoneCaseList") {
-    const rows=await assignments.filter(admin ? assignmentScope : {...assignmentScope,user_email:user.email},"-created_date",100);
-    return {cases:rows.filter((r:any)=>r.capstone_window && (admin || owner(r,user))).map(publicRow)};
+    const staff=input.view==="instructor";
+    if (staff && !admin) throw invalid("Instructor access required.",403);
+    const rows=await assignments.filter(staff ? assignmentScope : {...assignmentScope,user_email:user.email},"-created_date",100);
+    return {cases:rows.filter((r:any)=>r.capstone_window && (staff || owner(r,user))).map(publicRow)};
   }
   if (action==="capstoneCaseOpen") {
     if (!admin) throw invalid("Instructor access required.",403);
     if (![1,2].includes(input.seat) || input.confirm!=="OPEN_ONE_WINDOW") throw invalid("Choose one of the two rehearsal seats.");
     const learner=(await db.User.filter({id:input.user_id}))[0];
     if (learner?.role!=="user" || !learner.email) throw invalid("Select an existing learner.");
-    const rows=await assignments.filter(assignmentScope,"-created_date",101);
-    const active=rows.filter(activeWindow);
+    const active=await reservations(assignments);
     const same=active.find((r:any)=>owner(r,learner) && r.capstone_window.slot===input.seat);
     if (same) return {seat:publicRow(same)};
     if (active.some((r:any)=>owner(r,learner) || r.capstone_window.slot===input.seat)) throw invalid("This learner or seat already has an open reservation.",409);
@@ -122,21 +129,37 @@ export async function capstoneCases(input:any,user:any,b:any) {
   if (!["capstoneCaseStart","capstoneCaseStatus","capstoneCaseFinish","capstoneCaseStep","capstoneCasePoll"].includes(action)) throw invalid("Unknown capstone action.");
   if (!["capstoneCaseStatus","capstoneCaseFinish"].includes(action) && !activeWindow(row)) throw invalid("This seat window has ended.",409);
   await verifyAccount();
+  if (action==="capstoneCaseFinish") {
+    if (!row.capstone_finished_at) await assignments.update(row.id,{capstone_finished_at:now()});
+    const candidate=await describeSeat(row.capstone_stack_id || seatName(row.capstone_window.slot));
+    if (!candidate) return {status:"RELEASED"};
+    if (!matchesSeat(candidate,row.capstone_window.owner_id,row.id)) {
+      if (!row.capstone_stack_id) return {status:"RELEASED"};
+      throw invalid("The AWS owner binding changed. Contact the instructor.",409);
+    }
+    if (!["DELETE_COMPLETE","DELETE_IN_PROGRESS"].includes(candidate.StackStatus)) await aws("cloudformation","DeleteStack",{StackName:candidate.StackId});
+    return {status:candidate.StackStatus==="DELETE_COMPLETE"?"RELEASED":"DELETE_IN_PROGRESS"};
+  }
   const stack=await ownedStack(row);
   if (action==="capstoneCaseStart") {
     if (input.confirm!=="START_ONE_SEAT") throw invalid("Confirm the AWS seat launch.");
     if (!stack && row.capstone_stack_id) throw invalid("This attempt has already used its AWS seat.",409);
     if (!stack && Date.parse(row.capstone_window.expires)-Date.now()<5*60000) throw invalid("Less than five minutes remain to start this seat.",409);
+    if (!stack) {
+      const active=await reservations(assignments);
+      const first=active.find((a:any)=>a.capstone_window.slot===row.capstone_window.slot || a.capstone_window.owner_id===user.id);
+      if (first?.id!==row.id) throw invalid("This reservation was closed or the seat was reserved earlier.",409);
+    }
     const id=stack?.StackId || await createSeat(row.capstone_window.slot,user.id,row.id,row.capstone_window.expires,row.capstone_window);
-    if (!row.capstone_stack_id) await assignments.update(row.id,{capstone_stack_id:id});
+    const latest=(await assignments.filter({...assignmentScope,id:row.id}))[0];
+    if (!latest || !activeWindow(latest)) {
+      if (!stack || !["DELETE_COMPLETE","DELETE_IN_PROGRESS"].includes(stack.StackStatus)) await aws("cloudformation","DeleteStack",{StackName:id});
+      throw invalid("The reservation closed during launch. AWS cleanup was requested.",409);
+    }
+    if (!latest.capstone_stack_id) await assignments.update(row.id,{capstone_stack_id:id});
     return {status:stack?.StackStatus || "CREATE_IN_PROGRESS"};
   }
   if (action==="capstoneCaseStatus") return {status:stack?.StackStatus || (row.capstone_stack_id?"ABSENT":"NOT_STARTED")};
-  if (action==="capstoneCaseFinish") {
-    if (!row.capstone_finished_at) await assignments.update(row.id,{capstone_finished_at:now()});
-    if (stack && !["DELETE_COMPLETE","DELETE_IN_PROGRESS"].includes(stack.StackStatus)) await aws("cloudformation","DeleteStack",{StackName:stack.StackId});
-    return {status:stack && stack.StackStatus!=="DELETE_COMPLETE"?"DELETE_IN_PROGRESS":"RELEASED"};
-  }
   if (!row.capstone_stack_id || !seatReady(stack)) throw invalid("The AWS seat is still preparing or has ended.",409);
   if (action==="capstoneCaseStep") {
     if (!Object.hasOwn(guestActions,input.step)) throw invalid("Unknown capstone step.");
