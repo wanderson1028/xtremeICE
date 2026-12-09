@@ -141,6 +141,29 @@ Deno.test("two assigned capstones isolate rosters, private guests, submissions, 
   equal(f.calls(),end);
 }));
 
+Deno.test("a guest still registering leaves a retryable observation and the same seat can continue",()=>withFixture(async f=>{
+  const id=(await open(f,a,1)).body.seat.id;
+  await start(f,a,id);
+  const original=globalThis.fetch;
+  globalThis.fetch=(url,init)=>{
+    if (new Headers(init?.headers).get("x-amz-target")?.endsWith(".SendCommand")) {
+      return Promise.resolve(Response.json({__type:"InvalidInstanceId",message:"Instances not in a valid state for account"},{status:400}));
+    }
+    return original(url,init);
+  };
+  try {
+    const response=await f.api(a,"Step",{case_id:id,step:"evidence"});
+    equal(response.status,409);
+    const history=(await f.api(a,"Read",{case_id:id})).body.history;
+    equal(history.length,1);
+    equal(history[0].status,"failed");
+    equal(history[0].message.includes("wait one minute and retry"),true);
+  } finally {globalThis.fetch=original;}
+  const retry=await f.api(a,"Step",{case_id:id,step:"evidence"});
+  equal(retry.status,200);
+  equal((await f.api(a,"Poll",{case_id:id,operation_id:retry.body.operation_id})).body.status,"completed");
+}));
+
 Deno.test("concurrent final submissions preserve exactly one learner worksheet",()=>withFixture(async f=>{
   const id=(await open(f,a,1)).body.seat.id;await start(f,a,id);
   const submit=(timeline:string)=>f.api(a,"Submit",{case_id:id,timeline,decision:"",handoff:"",final:true});
