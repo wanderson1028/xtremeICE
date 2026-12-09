@@ -1,3 +1,4 @@
+import {guestActions} from "./capstone.ts";
 import {handleLearnerRequest} from "./handler.ts";
 import template from "../../../src/lib/securityPlusCapstone.json" with {type:"json"};
 
@@ -21,6 +22,11 @@ function fixture() {
         return clone((order?.startsWith("-")?matched.reverse():matched).slice(0,limit));
       },
       create:async(data:any)=>{const r={...clone(data),id:(++seq).toString(16).padStart(24,"0"),created_date:new Date(Date.now()-30000+clock++).toISOString()};rows.push(r);return clone(r);},
+      updateMany:async(q:any,data:any)=>{
+        const matched=rows.filter(r=>Object.entries(q).every(([k,v])=>v===null?r[k]==null:r[k]===v));
+        matched.forEach(r=>Object.assign(r,clone(data.$set)));
+        return {success:true,updated:matched.length,has_more:false};
+      },
       update:async(id:string,data:any)=>{const r=rows.find(x=>x.id===id);if(!r)throw new Error("Missing row");Object.assign(r,clone(data));return clone(r);},
     };
   }});
@@ -134,6 +140,23 @@ Deno.test("two assigned capstones isolate rosters, private guests, submissions, 
   equal([ra.seat.grade.score,rb.seat.grade.score,ra.history.length,rb.history.length],[100,15,5,2]);
   equal(f.calls(),end);
 }));
+
+Deno.test("concurrent final submissions preserve exactly one learner worksheet",()=>withFixture(async f=>{
+  const id=(await open(f,a,1)).body.seat.id;await start(f,a,id);
+  const submit=(timeline:string)=>f.api(a,"Submit",{case_id:id,timeline,decision:"",handoff:"",final:true});
+  const results=await Promise.all([submit("first account of events"),submit("second account of events")]);
+  equal(results.map(r=>r.status).sort(),[200,409]);
+  const accepted=results.find(r=>r.status===200)!.body.submission;
+  equal((await f.api(a,"Read",{case_id:id})).body.seat.submission,accepted);
+}));
+
+Deno.test("an HTTP error response still demonstrates an open management path",async()=>{
+  for(const [managementCode,passed] of [[0,false],[7,true],[28,true],[3,false]] as const){
+    const stub='curl() { case "$*" in *8443*) return '+managementCode+' ;; *) echo "Release status: HOLD"; return 0 ;; esac; }';
+    const r=await new Deno.Command("bash",{args:["-c",stub+"\\n"+guestActions.paired.command],stdout:"piped",stderr:"piped"}).output();
+    equal(r.success,passed);
+  }
+});
 
 Deno.test("expired or unbound attempts cannot perform guest actions, and cleanup keeps its unique scope",()=>withFixture(async f=>{
   const id=(await open(f,a,1)).body.seat.id;await start(f,a,id);
