@@ -7,11 +7,21 @@ import { isGuidedTemplate } from "@/lib/awsLearnerTemplate";
 
 export default function Step2Environment({ form, updateForm }) {
   const awsProfile = isGuidedTemplate(form);
+  const capstone = form.tags?.includes("aws-ir-capstone");
   const { data: profiles = [], isLoading } = useQuery({
     queryKey: ["environment-profiles"],
     queryFn: () => base44.entities.EnvironmentProfile.list(),
-    enabled: !awsProfile,
+    enabled: !awsProfile && !capstone,
   });
+
+  if (capstone) return (
+    <section className="space-y-2 rounded border border-slate-700 p-4 text-sm text-gray-300">
+      <h3 className="font-semibold text-white">Private AWS incident-response range</h3>
+      <p>Client workstation → inline firewall → application server. Each learner seat uses three private t3.micro instances and three encrypted 8 GiB disks in one isolated VPC.</p>
+      <p>Instructor rehearsal required before learner assignment. Score the timeline, containment decision and recovery evidence using the task rubric.</p>
+      <a href="/labs/security-plus-ir/seat.template.json" download="security-plus-ir-seat.json" className="text-sky-300 underline">Download the AWS seat template</a>
+    </section>
+  );
 
   if (awsProfile) return <div className="rounded border border-sky-800 p-4 space-y-2 text-sm text-gray-300"><p className="font-semibold text-white">Private AWS Linux guest</p><p>Amazon Linux 2023 · t3.micro · 2 vCPU · 1 GiB RAM · 8 GiB encrypted disk</p><p>Guided browser file editor through private Systems Manager endpoints. One isolated network; no public IP or internet gateway.</p><p>Account 935838375949 · us-east-1 · Live preflight and explicit launch acknowledgment are required.</p></div>;
   return (
