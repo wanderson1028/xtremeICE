@@ -26,7 +26,7 @@ export default function Step2Environment({ form, updateForm }) {
       <p>Instructor rehearsal required before learner assignment. Score the timeline, containment decision and recovery evidence using the task rubric.</p>
       <a href={seatTemplateUrl} download="security-plus-ir-seat.json" className="text-sky-300 underline">Download the AWS seat template</a>
       <CapstoneRehearsal />
-      {user?.role === "admin" && <CapstoneSeats instructor />}
+      {user?.role === "admin" && <CapstoneSeats instructor templateId={form.id} />}
     </section>
   );
 
