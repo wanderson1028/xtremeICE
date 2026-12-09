@@ -1,4 +1,6 @@
 import React from "react";
+import CapstoneRehearsal from "./CapstoneRehearsal";
+import seatTemplateUrl from "../../../../base44/functions/cloudLearnerAWS/capstoneSeat.json?url";
 import { useQuery } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 import { Label } from "@/components/ui/label";
@@ -19,7 +21,8 @@ export default function Step2Environment({ form, updateForm }) {
       <h3 className="font-semibold text-white">Private AWS incident-response range</h3>
       <p>Client workstation → inline firewall → application server. Each learner seat uses three private t3.micro instances and three encrypted 8 GiB disks in one isolated VPC.</p>
       <p>Instructor rehearsal required before learner assignment. Score the timeline, containment decision and recovery evidence using the task rubric.</p>
-      <a href="/labs/security-plus-ir/seat.template.json" download="security-plus-ir-seat.json" className="text-sky-300 underline">Download the AWS seat template</a>
+      <a href={seatTemplateUrl} download="security-plus-ir-seat.json" className="text-sky-300 underline">Download the AWS seat template</a>
+      <CapstoneRehearsal />
     </section>
   );
 
