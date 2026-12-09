@@ -62,13 +62,15 @@ export function markCapstone(row:any,ops:any[],selected:unknown,reviewer:string)
     return ids;
   }
   const beforeAfter=chain("baseline","contain","paired");
+  const available=chain("contain","paired");
   const recovery=chain("contain","restore","verify");
-  if (beforeAfter.length) {awarded.add("blocked");awarded.add("available");}
+  if (beforeAfter.length) awarded.add("blocked");
+  if (available.length) awarded.add("available");
   if (recovery.length) {awarded.add("integrity");awarded.add("containment");}
   const criteria=row.capstone_window.tasks.flatMap((t:any)=>t.criteria.map((c:any)=>({...c,task:t.id,earned:awarded.has(c.check)?c.points:0})));
   const score=criteria.reduce((n:number,c:any)=>n+c.earned,0);
   return {score,possible:100,passed:score>=row.capstone_window.pass,criteria,submission:submitted,
-    evidence_ids:[...new Set([...beforeAfter,...recovery])],marked_at:now(),marked_by:reviewer};
+    evidence_ids:[...new Set([...beforeAfter,...available,...recovery])],marked_at:now(),marked_by:reviewer};
 }
 
 export async function capstoneCases(input:any,user:any,b:any) {
