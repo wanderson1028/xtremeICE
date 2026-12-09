@@ -187,6 +187,11 @@ export async function capstoneCases(input:any,user:any,b:any) {
       const command=await sendStep(target,step);
       await operations.update(op.id,{command_id:command});
     } catch (err) {
+      if (err instanceof Error && err.name==="InvalidInstanceId") {
+        const message="AWS could not reach this seat's guest. If the seat just started, wait one minute and retry this step. If it continues, contact your instructor.";
+        await operations.update(op.id,{status:"failed",error_code:"GUEST_UNAVAILABLE",result:{stack:stack.StackId,target,success:false,message}});
+        throw invalid(message,409);
+      }
       await operations.update(op.id,{status:"failed",error_code:"DISPATCH_FAILED"});
       throw err;
     }
