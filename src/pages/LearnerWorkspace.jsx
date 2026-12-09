@@ -2,6 +2,7 @@ import React,{useEffect,useState} from "react";
 import {Link,useSearchParams} from "react-router-dom";
 import {base44} from "@/api/base44Client";
 import {learnerCall,learnerError} from "@/lib/cloudLearnerClient";
+import CapstoneSeats from "@/components/labs/CapstoneSeats";
 import AssignedProviderLabs from "@/components/lab/student/AssignedProviderLabs";
 import {useAuth} from "@/lib/AuthContext";
 const ACTIVE=["preparing","provisioning","ready","failed","cleanup_pending"];
@@ -62,6 +63,7 @@ export default function LearnerWorkspace(){
   {statusError&&<p role="status" className="border border-amber-700 rounded p-4">Status could not be verified. Retrying automatically; the environment remains reserved until cleanup is verified.</p>}
   {operationError&&<p role="status" className="border border-amber-700 rounded p-4">Guest action status could not be verified. Retrying the same action automatically; controls remain locked.</p>}
   {notice&&<p role="status" className="border border-sky-700 rounded p-4">{notice}</p>}
+  {(providerUser||user)&&<CapstoneSeats key={(providerUser||user).id} />}
   {(providerUser||user)&&<AssignedProviderLabs user={providerUser||user} />}
   {loading&&<p>Loading your labs…</p>}
   {!loading&&<div className="grid lg:grid-cols-[280px_1fr] gap-6"><aside className="space-y-5">
