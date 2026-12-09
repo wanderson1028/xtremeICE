@@ -40,6 +40,14 @@ test("one seat has three private roles and reciprocal routes through the firewal
   assert.doesNotMatch(JSON.stringify(r),/InternetGateway|NatGateway|"0\.0\.0\.0\/0"/);
 });
 
+test("the firewall reserves its fixed address before either endpoint can allocate from its subnet", () => {
+  assert.equal(r.Firewall.DependsOn,undefined);
+  for (const name of ["SsmEndpoint","MessagesEndpoint"]) {
+    assert.equal(r[name].DependsOn,"Firewall");
+    assert.deepEqual(r[name].Properties.SubnetIds,[r.Firewall.Properties.SubnetId]);
+  }
+});
+
 test("expiry exists before billable infrastructure and targets the unique stack id", () => {
   assert.equal(r.Vpc.DependsOn,"ExpireSeat");
   assert.equal(r.ExpireSeat.Properties.Target.Input["Fn::Sub"],'{"StackName":"${AWS::StackId}"}');
