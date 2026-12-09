@@ -6,22 +6,30 @@ import { MANAGED_BY, requireAccount } from "./model.ts";
 
 const appUrl = "http://10.252.0.74:8080/report.txt";
 const adminUrl = "http://10.252.0.74:8443/";
+const blockedManagement = [
+  "probe=0",
+  "curl -sS --max-time 4 -o /dev/null " + adminUrl + " 2>/dev/null || probe=$?",
+  "case \"$probe\" in 0) echo 'Management returned an HTTP response; the path remains open.'; exit 1 ;; 7|28) echo 'Management connection blocked.' ;; *) echo \"Unexpected management probe error $probe.\"; exit 1 ;; esac",
+].join("\n");
+
 export const guestActions = {
   evidence: { role: "Client", command: "cat /opt/securityplus/evidence/firewall.log /opt/securityplus/evidence/application.log" },
   baseline: { role: "Client", command: "set -eu; curl -fsS --max-time 4 " + adminUrl + "; curl -fsS --max-time 4 " + appUrl },
   contain: { role: "Firewall", command: "/opt/securityplus/contain && ip -4 rule show priority 12001" },
   paired: { role: "Client", command: [
     "set -eu",
-    "if curl -fsS --max-time 4 " + adminUrl + "; then echo 'Management path remains open'; exit 1; fi",
+    blockedManagement,
     "curl -fsS --max-time 4 " + appUrl,
     "echo 'Management blocked; employee report reachable.'",
   ].join("\n") },
   restore: { role: "Server", command: "/opt/securityplus/restore && curl -fsS --max-time 4 http://127.0.0.1:8443/" },
   verify: { role: "Client", command: [
     "set -eu", "cd /opt/securityplus/evidence",
-    "if curl -fsS --max-time 4 " + adminUrl + "; then echo 'Management path remains open'; exit 1; fi",
+    blockedManagement,
     "actual=$(curl -fsS --max-time 4 " + appUrl + " | sha256sum | cut -d' ' -f1)",
-    "test \"$actual\" = \"$(cut -d' ' -f1 approved.sha256)\"",
+    "expected=$(cut -d' ' -f1 approved.sha256)",
+    "echo \"Retrieved SHA-256: $actual\"",
+    "if [ \"$actual\" != \"$expected\" ]; then echo 'Report digest does not match the trusted baseline.'; exit 1; fi",
     "echo 'Management access blocked. Retrieved report matches trusted digest.'",
   ].join("\n") },
 } as const;
