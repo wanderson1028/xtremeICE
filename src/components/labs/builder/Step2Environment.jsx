@@ -1,6 +1,7 @@
 import React from "react";
 import CapstoneRehearsal from "./CapstoneRehearsal";
 import CapstoneSeats from "../CapstoneSeats";
+import { useAuth } from "@/lib/AuthContext";
 import seatTemplateUrl from "../../../../base44/functions/cloudLearnerAWS/capstoneSeat.json?url";
 import { useQuery } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
@@ -9,6 +10,7 @@ import { Cpu, MemoryStick, HardDrive } from "lucide-react";
 import { isGuidedTemplate } from "@/lib/awsLearnerTemplate";
 
 export default function Step2Environment({ form, updateForm }) {
+  const { user } = useAuth();
   const awsProfile = isGuidedTemplate(form);
   const capstone = form.tags?.includes("aws-ir-capstone");
   const { data: profiles = [], isLoading } = useQuery({
@@ -24,7 +26,7 @@ export default function Step2Environment({ form, updateForm }) {
       <p>Instructor rehearsal required before learner assignment. Score the timeline, containment decision and recovery evidence using the task rubric.</p>
       <a href={seatTemplateUrl} download="security-plus-ir-seat.json" className="text-sky-300 underline">Download the AWS seat template</a>
       <CapstoneRehearsal />
-      <CapstoneSeats instructor />
+      {user?.role === "admin" && <CapstoneSeats instructor />}
     </section>
   );
 
