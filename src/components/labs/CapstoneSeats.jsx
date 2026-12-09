@@ -15,7 +15,7 @@ const empty = {timeline:"",decision:"",handoff:""};
 function Seat({ entry, instructor, reload }) {
   const [seat,setSeat]=useState(entry),[history,setHistory]=useState([]),[state,setState]=useState(""),[busy,setBusy]=useState(false);
   const [message,setMessage]=useState(""),[error,setError]=useState(""),[answers,setAnswers]=useState(empty),[marks,setMarks]=useState([]);
-  const [op,setOp]=useState(""),[clock,setClock]=useState(Date.now);
+  const [op,setOp]=useState(""),[clock,setClock]=useState(Date.now),[confirming,setConfirming]=useState("");
   const call=useCallback((action,fields={})=>learnerCall("capstoneCase"+action,{case_id:entry.id,...fields}),[entry.id]);
   const read=useCallback(async()=>{
     const result=await call("Read");setSeat(result.seat);setHistory(result.history);
@@ -79,7 +79,7 @@ function Seat({ entry, instructor, reload }) {
       {op&&<p role="status">Waiting for the guest observation…</p>}
       {written.map(([key,label])=><label key={key} className="block">{label}<textarea className={inputStyle} maxLength={4000} value={answers[key]||""} onChange={e=>setAnswers(a=>({...a,[key]:e.target.value}))}/></label>)}
       <button type="button" className={controls} disabled={locked} onClick={()=>save()}>Save my worksheet</button>
-      <button type="button" className={controls} disabled={locked} onClick={()=>{if(window.confirm("Submit your final worksheet? Your work will be ready for marking and guest actions will close."))save(true);}}>Submit final worksheet</button>
+      <button type="button" className={controls} disabled={locked} onClick={()=>setConfirming("submit")}>Submit final worksheet</button>
     </>}
     {seat.submission&&<details open={instructor||closed}><summary>{seat.submitted?"Final worksheet":"Saved worksheet"}</summary>{written.map(([k,label])=><p key={k} className="whitespace-pre-wrap"><strong>{label}.</strong> {seat.submission[k]||"No response"}</p>)}</details>}
     {!!history.length&&<details open><summary>Guest observations ({history.length})</summary><ul className="space-y-2">{history.map(h=><li key={h.id}><strong>{h.step} · {h.status}</strong><pre className="whitespace-pre-wrap break-words">{h.message}</pre>
@@ -93,9 +93,14 @@ function Seat({ entry, instructor, reload }) {
       <ul>{seat.grade.criteria.map(c=><li key={c.check}>{c.description} · {c.earned}/{c.points}</li>)}</ul></section>}
     <div className="flex gap-2">
       <button type="button" className={controls} disabled={locked} onClick={()=>perform(async()=>{if(seat.started)setState((await call("Status")).status);})}>Refresh case</button>
-      {!closed && <button type="button" className={controls} disabled={locked} onClick={()=>{if(window.confirm("Close this seat and release its AWS resources? Saved work and observations are retained."))finish();}}>Close this seat</button>}
+      {!closed && <button type="button" className={controls} disabled={locked} onClick={()=>setConfirming("close")}>Close this seat</button>}
       {closed && seat.started && state==="DELETE_FAILED" && <button type="button" className={controls} disabled={locked} onClick={finish}>Retry AWS cleanup</button>}
     </div>
+    {confirming && <div role="group" className="space-y-2 rounded border border-slate-600 p-3">
+      <p>{confirming==="submit"?"Submit the final worksheet for marking and end guest actions?":"Close this seat and release its AWS resources? Saved work and observations remain available."}</p>
+      <button type="button" className={controls} disabled={locked} onClick={()=>{const choice=confirming;setConfirming("");if(choice==="submit")save(true);else finish();}}>{confirming==="submit"?"Confirm final submission":"Confirm seat closure"}</button>
+      <button type="button" className={controls} onClick={()=>setConfirming("")}>Cancel</button>
+    </div>}
     {message&&<pre role="status" className="whitespace-pre-wrap">{message}</pre>}
     {error&&<p role="alert" className="text-amber-300">{error}</p>}
   </article>;
