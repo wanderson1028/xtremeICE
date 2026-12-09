@@ -4,6 +4,7 @@
     "npm:@aws-sdk/client-ec2@*": "3.1161.0",
     "npm:@aws-sdk/client-sts@*": "3.1161.0",
     "npm:@base44/sdk@0.8.31": "0.8.31",
+    "npm:@base44/vite-plugin@^1.0.52": "1.0.52",
     "npm:@eslint/js@^9.19.0": "9.39.5",
     "npm:@hello-pangea/dnd@17": "17.0.0_react@18.3.1_react-dom@18.3.1_@types+react@18.3.31",
     "npm:@hookform/resolvers@^4.1.2": "4.1.3_react-hook-form@7.91.0_@types+react@18.3.31_react@18.3.1",
@@ -5808,8 +5809,8 @@
   "workspace": {
     "packageJson": {
       "dependencies": [
-        "npm:@base44/sdk@~0.8.65",
-        "npm:@base44/vite-plugin@^1.0.56",
+        "npm:@base44/sdk@~0.8.62",
+        "npm:@base44/vite-plugin@^1.0.52",
         "npm:@eslint/js@^9.19.0",
         "npm:@hello-pangea/dnd@17",
         "npm:@hookform/resolvers@^4.1.2",
@@ -5877,7 +5878,6 @@
         "npm:lucide-react@0.475",
         "npm:moment@^2.31.0",
         "npm:next-themes@~0.4.4",
-        "npm:pdfjs-dist@6.5.438",
         "npm:postcss@^8.5.23",
         "npm:react-day-picker@^8.10.1",
         "npm:react-dom@^18.2.0",
