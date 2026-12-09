@@ -16,6 +16,8 @@ import BuilderSidebar from "@/components/labs/builder/BuilderSidebar";
 import { normalizeTasks, validateLabContent } from "@/lib/taskModel";
 import { isGuidedTemplate, assessGuidedTemplate } from "@/lib/awsLearnerTemplate";
 
+import securityPlusCapstone from "@/lib/securityPlusCapstone.json";
+
 const DEFAULT_FORM = {
   title: "", description: "", difficulty: "Beginner",
   estimated_duration_minutes: 60, tags: [], status: "draft",
@@ -39,7 +41,10 @@ export default function LabBuilder() {
   const urlParams = new URLSearchParams(window.location.search);
   const editId = urlParams.get("id");
 
-  const [form, setForm] = useState(DEFAULT_FORM);
+  const [form, setForm] = useState(() => {
+    if (editId || urlParams.get("preset") !== "security-plus-ir") return DEFAULT_FORM;
+    return { ...DEFAULT_FORM, ...structuredClone(securityPlusCapstone) };
+  });
   const [saving, setSaving] = useState(false);
   const { toast } = useToast();
 
