@@ -1,6 +1,6 @@
 {
   "AWSTemplateFormatVersion": "2010-09-09",
-  "Description": "Security+ capstone additions to the existing Design Studio learner pilot. Scope covers two named rehearsal stacks.",
+  "Description": "Security+ capstone additions to the existing Design Studio learner pilot. Scope covers sixteen named rehearsal stacks.",
   "Rules": {
     "LearnerPilotOnly": {
       "Assertions": [
@@ -63,7 +63,21 @@
                   "Action": "cloudformation:DeleteStack",
                   "Resource": [
                     "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat01/*",
-                    "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat02/*"
+                    "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat02/*",
+                    "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat03/*",
+                    "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat04/*",
+                    "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat05/*",
+                    "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat06/*",
+                    "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat07/*",
+                    "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat08/*",
+                    "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat09/*",
+                    "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat10/*",
+                    "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat11/*",
+                    "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat12/*",
+                    "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat13/*",
+                    "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat14/*",
+                    "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat15/*",
+                    "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat16/*"
                   ]
                 }
               ]
@@ -230,6 +244,95 @@
                   "iam:PassedToService": "scheduler.amazonaws.com"
                 }
               }
+            }
+          ]
+        }
+      }
+    },
+    "AdditionalRehearsalSeats": {
+      "Type": "AWS::IAM::ManagedPolicy",
+      "Properties": {
+        "Description": "Use capstone seats 03 through 16 with the same scoped launch and cleanup controls as seats 01 and 02.",
+        "Users": [
+          "design-studio-learner-pilot"
+        ],
+        "PolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Sid": "ReadCapstone",
+              "Effect": "Allow",
+              "Action": [
+                "cloudformation:DescribeStacks"
+              ],
+              "Resource": [
+                "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat03/*",
+                "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat04/*",
+                "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat05/*",
+                "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat06/*",
+                "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat07/*",
+                "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat08/*",
+                "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat09/*",
+                "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat10/*",
+                "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat11/*",
+                "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat12/*",
+                "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat13/*",
+                "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat14/*",
+                "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat15/*",
+                "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat16/*"
+              ]
+            },
+            {
+              "Sid": "CreateCapstone",
+              "Effect": "Allow",
+              "Action": [
+                "cloudformation:CreateStack"
+              ],
+              "Resource": [
+                "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat03/*",
+                "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat04/*",
+                "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat05/*",
+                "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat06/*",
+                "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat07/*",
+                "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat08/*",
+                "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat09/*",
+                "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat10/*",
+                "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat11/*",
+                "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat12/*",
+                "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat13/*",
+                "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat14/*",
+                "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat15/*",
+                "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat16/*"
+              ],
+              "Condition": {
+                "StringEquals": {
+                  "cloudformation:RoleArn": "arn:aws:iam::935838375949:role/DesignStudioLearnerCloudFormationRole",
+                  "aws:RequestTag/ManagedBy": "ExtremeICE-DesignStudio-Learner"
+                }
+              }
+            },
+            {
+              "Sid": "FinishCapstone",
+              "Effect": "Allow",
+              "Action": [
+                "cloudformation:DeleteStack"
+              ],
+              "Resource": [
+                "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat03/*",
+                "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat04/*",
+                "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat05/*",
+                "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat06/*",
+                "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat07/*",
+                "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat08/*",
+                "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat09/*",
+                "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat10/*",
+                "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat11/*",
+                "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat12/*",
+                "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat13/*",
+                "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat14/*",
+                "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat15/*",
+                "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat16/*"
+              ]
             }
           ]
         }

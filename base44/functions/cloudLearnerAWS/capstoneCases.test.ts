@@ -196,7 +196,7 @@ Deno.test("expired or unbound attempts cannot perform guest actions, and cleanup
 
 Deno.test("reservation fails closed for unreviewed weights, wrong account, ambiguous seat or non-learner",()=>withFixture(async f=>{
   equal((await f.api(teacher,"Open",{template_id:"different",user_id:a.id,seat:1,confirm:"OPEN_ONE_WINDOW"})).status,409);
-  equal((await open(f,a,3)).status,400);equal((await open(f,teacher,1)).status,400);
+  for (const slot of [0,17,1.5,NaN]) equal((await open(f,a,slot)).status,400);equal((await open(f,teacher,1)).status,400);
   equal((await f.api(a,"Open",{user_id:b.id,seat:2,confirm:"OPEN_ONE_WINDOW"})).status,403);
   f.tables.LabTemplate[0]=structuredClone(f.tables.LabTemplate[0]);
   const criteria=f.tables.LabTemplate[0].lab_content.tasks[0].validation_criteria;

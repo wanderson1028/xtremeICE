@@ -1,6 +1,6 @@
 import { ASSIGNMENT_KIND } from "./assignments.ts";
 import { aws, list } from "./awsControl.ts";
-import { checkSeatPlan, createSeat, describeSeat, guestActions, guestTarget, matchesSeat, pollStep, seatName, seatReady, sendStep, verifyAccount, type GuestStep } from "./capstone.ts";
+import { capstoneSeatCount, checkSeatPlan, createSeat, describeSeat, guestActions, guestTarget, matchesSeat, pollStep, seatName, seatReady, sendStep, verifyAccount, type GuestStep } from "./capstone.ts";
 
 const templateId = "6b18c8a02889d6bcf01c76b2";
 const assignmentScope = { ...ASSIGNMENT_KIND, lab_id: templateId };
@@ -91,12 +91,12 @@ export async function capstoneCases(input:any,user:any,b:any) {
     const staff=input.view==="instructor";
     if (staff && !admin) throw invalid("Instructor access required.",403);
     const rows=await assignments.filter(staff ? assignmentScope : {...assignmentScope,user_email:user.email},"-created_date",100);
-    return {template_id:templateId,cases:rows.filter((r:any)=>r.capstone_window && (staff || owner(r,user))).map(publicRow)};
+    return {template_id:templateId,seat_count:capstoneSeatCount,cases:rows.filter((r:any)=>r.capstone_window && (staff || owner(r,user))).map(publicRow)};
   }
   if (action==="capstoneCaseOpen") {
     if (!admin) throw invalid("Instructor access required.",403);
     if (input.template_id!==templateId) throw invalid("Open the saved Security+ rehearsal template before assigning seats.",409);
-    if (![1,2].includes(input.seat) || input.confirm!=="OPEN_ONE_WINDOW") throw invalid("Choose one of the two rehearsal seats.");
+    if (!Number.isInteger(input.seat) || input.seat<1 || input.seat>capstoneSeatCount || input.confirm!=="OPEN_ONE_WINDOW") throw invalid(`Choose a rehearsal seat from 1 to ${capstoneSeatCount}.`);
     const learner=(await db.User.filter({id:input.user_id}))[0];
     if (learner?.role!=="user" || !learner.email) throw invalid("Select an existing learner.");
     const active=await reservations(assignments);

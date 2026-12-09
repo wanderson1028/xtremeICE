@@ -109,7 +109,7 @@ function Seat({ entry, instructor, reload }) {
 export default function CapstoneSeats({instructor=false,templateId}) {
   const [rows,setRows]=useState([]),[users,setUsers]=useState([]),[selected,setSelected]=useState(""),[slot,setSlot]=useState(1);
   const [busy,setBusy]=useState(false),[error,setError]=useState("");
-  const [reviewedId,setReviewedId]=useState("");
+  const [reviewedId,setReviewedId]=useState(""),[seatCount,setSeatCount]=useState(0);
   const [params]=useSearchParams();
   const requested=instructor ? null : params.get("capstone");
   const fetchCases=useCallback(async()=>{
@@ -121,7 +121,7 @@ export default function CapstoneSeats({instructor=false,templateId}) {
   const load=useCallback(async()=>{const d=await fetchCases();setRows(d.cases);},[fetchCases]);
   useEffect(()=>{
     let live=true;setRows([]);setError("");
-    fetchCases().then(d=>{if(live){setRows(d.cases);setReviewedId(d.template_id||"");}}).catch(e=>{if(live)setError(learnerError(e));});
+    fetchCases().then(d=>{if(live){setRows(d.cases);setReviewedId(d.template_id||"");setSeatCount(d.seat_count||0);}}).catch(e=>{if(live)setError(learnerError(e));});
     return()=>{live=false;};
   },[fetchCases]);
   useEffect(()=>{if(instructor)learnerCall("assignmentCatalog").then(d=>setUsers(d.users.filter(u=>u.role==="user"))).catch(e=>setError(learnerError(e)));},[instructor]);
@@ -136,7 +136,7 @@ export default function CapstoneSeats({instructor=false,templateId}) {
     <h3 className="text-lg font-semibold">{instructor?"Assigned capstone seats":"Security+ incident response capstone"}</h3>
     {instructor&&<><p>Open a 90-minute window for one learner. The learner starts the client, firewall and server from Assigned Labs.</p>
       <label className="block">Capstone learner<select className={inputStyle} value={selected} onChange={e=>setSelected(e.target.value)}><option value="">Choose a learner</option>{users.map(u=><option key={u.id} value={u.id}>{u.name} ({u.email})</option>)}</select></label>
-      <label className="block">Rehearsal seat<select className={inputStyle} value={slot} onChange={e=>setSlot(Number(e.target.value))}><option value={1}>Seat 1</option><option value={2}>Seat 2</option></select></label>
+      <label className="block">Rehearsal seat<select className={inputStyle} value={slot} onChange={e=>setSlot(Number(e.target.value))}>{Array.from({length:seatCount},(_,i)=><option key={i+1} value={i+1}>Seat {i+1}</option>)}</select></label>
       <button type="button" className={controls} disabled={busy||!selected||!reviewedId||reviewedId!==templateId} onClick={open}>Open learner window</button></>}
     {requested&&<Link className="text-sky-300 underline" to="/LearnerWorkspace">All my assigned labs</Link>}
     {rows.map(row=><Seat key={row.id} entry={row} instructor={instructor} reload={load}/>)}

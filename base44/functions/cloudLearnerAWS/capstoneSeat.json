@@ -764,26 +764,31 @@
         },
         {
           "Assert": {
-            "Fn::Or": [
+            "Fn::Contains": [
+              [
+                "ExtremeICE-SecurityPlus-IR-Seat01",
+                "ExtremeICE-SecurityPlus-IR-Seat02",
+                "ExtremeICE-SecurityPlus-IR-Seat03",
+                "ExtremeICE-SecurityPlus-IR-Seat04",
+                "ExtremeICE-SecurityPlus-IR-Seat05",
+                "ExtremeICE-SecurityPlus-IR-Seat06",
+                "ExtremeICE-SecurityPlus-IR-Seat07",
+                "ExtremeICE-SecurityPlus-IR-Seat08",
+                "ExtremeICE-SecurityPlus-IR-Seat09",
+                "ExtremeICE-SecurityPlus-IR-Seat10",
+                "ExtremeICE-SecurityPlus-IR-Seat11",
+                "ExtremeICE-SecurityPlus-IR-Seat12",
+                "ExtremeICE-SecurityPlus-IR-Seat13",
+                "ExtremeICE-SecurityPlus-IR-Seat14",
+                "ExtremeICE-SecurityPlus-IR-Seat15",
+                "ExtremeICE-SecurityPlus-IR-Seat16"
+              ],
               {
-                "Fn::Equals": [
-                  {
-                    "Ref": "AWS::StackName"
-                  },
-                  "ExtremeICE-SecurityPlus-IR-Seat01"
-                ]
-              },
-              {
-                "Fn::Equals": [
-                  {
-                    "Ref": "AWS::StackName"
-                  },
-                  "ExtremeICE-SecurityPlus-IR-Seat02"
-                ]
+                "Ref": "AWS::StackName"
               }
             ]
           },
-          "AssertDescription": "Use one of the two capstone rehearsal stack names covered by the expiry role."
+          "AssertDescription": "Use one of the sixteen named capstone seats covered by the expiry role."
         }
       ]
     }

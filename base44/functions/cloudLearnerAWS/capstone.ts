@@ -35,7 +35,11 @@ export const guestActions = {
 } as const;
 
 export type GuestStep = keyof typeof guestActions;
-export const seatName = (slot: 1 | 2) => "ExtremeICE-SecurityPlus-IR-Seat0" + slot;
+export const capstoneSeatCount = 16;
+export function seatName(slot: number) {
+  if (!Number.isInteger(slot) || slot < 1 || slot > capstoneSeatCount) throw new Error("Invalid capstone seat number.");
+  return "ExtremeICE-SecurityPlus-IR-Seat" + String(slot).padStart(2, "0");
+}
 const templateBody = JSON.stringify(seatTemplate);
 
 export async function verifyAccount() {
@@ -60,7 +64,7 @@ export async function checkSeatPlan() {
   return { image, zone };
 }
 
-export async function createSeat(slot:1|2, owner:string, run:string, expires:string, plan:{image:string,zone:string}) {
+export async function createSeat(slot:number, owner:string, run:string, expires:string, plan:{image:string,zone:string}) {
   const params = { ImageId:plan.image, Zone:plan.zone, RunId:run, ExpiresAtUtc:expires.slice(0,19) };
   const result = await aws("cloudformation","CreateStack",{
     StackName:seatName(slot), RoleARN:EXECUTION_ROLE_ARN, TemplateBody:templateBody, ClientRequestToken:run,
