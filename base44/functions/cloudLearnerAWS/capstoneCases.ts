@@ -129,7 +129,11 @@ export async function capstoneCases(input:any,user:any,b:any) {
     }
     if (!Object.values(fields).some(Boolean)) throw invalid("Enter at least one response.");
     const submission={...fields,submitted_at:now(),author:user.id};
-    await assignments.update(row.id,input.final===true ? {capstone_final_submission:submission} : {capstone_submission:submission});
+    const result=await assignments.updateMany(
+      {...assignmentScope,id:row.id,user_email:row.user_email,capstone_finished_at:null,capstone_final_submission:null},
+      {$set:input.final===true ? {capstone_final_submission:submission} : {capstone_submission:submission}},
+    );
+    if (result.updated!==1) throw invalid("The worksheet was already submitted or the seat closed. Refresh to see the retained work.",409);
     return {submission};
   }
   if (!["capstoneCaseStart","capstoneCaseStatus","capstoneCaseFinish","capstoneCaseStep","capstoneCasePoll"].includes(action)) throw invalid("Unknown capstone action.");
