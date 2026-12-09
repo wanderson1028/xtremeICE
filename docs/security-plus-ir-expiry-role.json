@@ -1,0 +1,76 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "Reusable AWS Scheduler execution role for the two Security+ rehearsal seats in the learner pilot account.",
+  "Rules": {
+    "LearnerPilotOnly": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Equals": [
+              {
+                "Ref": "AWS::AccountId"
+              },
+              "935838375949"
+            ]
+          },
+          "AssertDescription": "Use the designated AWS learner pilot account."
+        },
+        {
+          "Assert": {
+            "Fn::Equals": [
+              {
+                "Ref": "AWS::Region"
+              },
+              "us-east-1"
+            ]
+          },
+          "AssertDescription": "Use the approved learner pilot region."
+        }
+      ]
+    }
+  },
+  "Resources": {
+    "ExpiryRole": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "RoleName": "DesignStudioCapstoneExpiry",
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "scheduler.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole",
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": "935838375949",
+                  "aws:SourceArn": "arn:aws:scheduler:us-east-1:935838375949:schedule-group/default"
+                }
+              }
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "DeleteCapstoneRehearsalSeats",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": "cloudformation:DeleteStack",
+                  "Resource": [
+                    "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat01/*",
+                    "arn:aws:cloudformation:us-east-1:935838375949:stack/ExtremeICE-SecurityPlus-IR-Seat02/*"
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  }
+}
