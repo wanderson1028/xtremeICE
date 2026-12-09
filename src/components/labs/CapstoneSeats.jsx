@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { learnerCall, learnerError } from "@/lib/cloudLearnerClient";
 
 const controls = "rounded border border-slate-600 px-3 py-1.5 disabled:opacity-40";
@@ -69,6 +70,7 @@ function Seat({ entry, instructor, reload }) {
   const locked=busy || (!!op && !closed);
   return <article className="space-y-3 rounded border border-slate-700 p-4" aria-label={"Capstone seat "+seat.seat}>
     <h4 className="font-semibold">Seat {seat.seat} · {seat.learner}</h4>
+    {!instructor&&<Link className="text-sky-300 underline" to={"/LearnerWorkspace?capstone="+seat.id}>Open saved case</Link>}
     <p>{closed?"Window closed":"Window closes "+new Date(seat.expires).toLocaleTimeString()}{" · "}{state || (seat.started?"Checking AWS":"Awaiting launch")}</p>
     {!instructor && !closed && !seat.started && <button type="button" className={controls} disabled={locked} onClick={start}>Start my three-machine seat</button>}
     {!instructor && seat.started && !closed && <>
@@ -101,8 +103,17 @@ function Seat({ entry, instructor, reload }) {
 export default function CapstoneSeats({instructor=false}) {
   const [rows,setRows]=useState([]),[users,setUsers]=useState([]),[selected,setSelected]=useState(""),[slot,setSlot]=useState(1);
   const [busy,setBusy]=useState(false),[error,setError]=useState("");
-  const load=useCallback(async()=>{const d=await learnerCall("capstoneCaseList");setRows(d.cases);},[]);
-  useEffect(()=>{load().catch(e=>setError(learnerError(e)));if(instructor)learnerCall("assignmentCatalog").then(d=>setUsers(d.users)).catch(e=>setError(learnerError(e)));},[load,instructor]);
+  const [params]=useSearchParams();
+  const requested=instructor ? null : params.get("capstone");
+  const load=useCallback(async()=>{
+    if(requested) {
+      const d=await learnerCall("capstoneCaseRead",{case_id:requested});setRows([d.seat]);
+    } else {
+      const d=await learnerCall("capstoneCaseList",{view:instructor?"instructor":"learner"});setRows(d.cases);
+    }
+  },[requested,instructor]);
+  useEffect(()=>{setRows([]);setError("");load().catch(e=>setError(learnerError(e)));},[load]);
+  useEffect(()=>{if(instructor)learnerCall("assignmentCatalog").then(d=>setUsers(d.users.filter(u=>u.role==="user"))).catch(e=>setError(learnerError(e)));},[instructor]);
   const open=async()=>{
     setBusy(true);setError("");
     try {await learnerCall("capstoneCaseOpen",{seat:slot,user_id:selected,confirm:"OPEN_ONE_WINDOW"});await load();}
@@ -115,6 +126,7 @@ export default function CapstoneSeats({instructor=false}) {
       <label className="block">Capstone learner<select className={inputStyle} value={selected} onChange={e=>setSelected(e.target.value)}><option value="">Choose a learner</option>{users.map(u=><option key={u.id} value={u.id}>{u.name} ({u.email})</option>)}</select></label>
       <label className="block">Rehearsal seat<select className={inputStyle} value={slot} onChange={e=>setSlot(Number(e.target.value))}><option value={1}>Seat 1</option><option value={2}>Seat 2</option></select></label>
       <button type="button" className={controls} disabled={busy||!selected} onClick={open}>Open learner window</button></>}
+    {requested&&<Link className="text-sky-300 underline" to="/LearnerWorkspace">All my assigned labs</Link>}
     {rows.map(row=><Seat key={row.id} entry={row} instructor={instructor} reload={load}/>)}
     {error&&<p role="alert" className="text-amber-300">{error}</p>}
   </section>;
