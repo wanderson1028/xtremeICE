@@ -1,5 +1,15 @@
 # Design Studio integration into Extreme ICE
 
+## December 8, 2026 — Security+ January instructor rehearsal
+
+The integration branch includes an editable Security+ V7 incident-response capstone in Course Lab Builder. The saved draft is `6b18c8a02889d6bcf01c76b2`. Its rubric allocates 30 points to the incident timeline, 35 to containment and 35 to recovery. Primary objective 4.8 and supporting objectives 4.9 and 4.5 are mapped to learner evidence. The initial rehearsal is instructor-only.
+
+One seat has a private client, inline Linux firewall and application server in three subnets, encrypted disks and private Systems Manager access. The instructor can inspect synthetic logs, check baseline traffic, apply containment, restore the report and verify its digest from the client. A one-time AWS schedule requests deletion of the unique stack ID after 90 minutes. Its creation precedes the VPC. Live expiry and deletion verification are pending.
+
+The saved draft and instructor controls appeared in the branch preview. Live AWS preflight verified the learner account, regional image and offering and CloudFormation template. AWS denied the pilot identity `cloudformation:CreateStack` for `ExtremeICE-SecurityPlus-IR-Seat01` before creating resources. The budget remains $10/day. The [scoped IAM supplement](docs/security-plus-ir-expiry-role.json) covers the named rehearsal stacks, route tables and expiry, with a dedicated scheduler role. Apply it in the learner pilot account in Northern Virginia after administrator sign-in. Its SHA-256 is `6065fbcf51f16ffc58487704419c544f84191a7ce2f5e3ecc4df10c439330163`.
+
+Both CloudFormation templates passed regional cfn-lint. Four capstone tests passed including running the recovery fixture and comparing the digest. The 77 AWS adapter tests, 62 default app tests, backend type check and frontend build passed. The next proof is one live instructor seat with observed connectivity, file integrity and verified complete removal. Rehearse Finish and expiry separately. Two-learner assignment, isolation and retained scores remain open. [CompTIA objectives](https://lecbyo.files.cmp.optimizely.com/download/cf25ec24b8a511ef9ecbb69c0f9687be)
+
 ## November 26, 2026 — AWS classroom acceptance preflight
 
 Live acceptance on `design-studio-integration` is pending approval of the roster, the class opening and closing times, the ordered learner-to-assignment seat mapping, and the published lab revision with its catalog fingerprint. Base44 had no `AWS_LEARNER_CLASSROOM` setting, and the app query returned zero active AWS learner or proof runs. Both AWS guided-file lab candidates were drafts. The read-only preflight launched no AWS resources.
