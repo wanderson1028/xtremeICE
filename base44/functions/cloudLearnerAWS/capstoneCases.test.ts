@@ -83,7 +83,7 @@ async function withFixture(run:(f:ReturnType<typeof fixture>)=>Promise<void>){
   globalThis.fetch=f.fakeFetch;
   try {await run(f);} finally {globalThis.fetch=before;keys.forEach((k,i)=>values[i]===undefined?Deno.env.delete(k):Deno.env.set(k,values[i]!));}
 }
-const open=(f:ReturnType<typeof fixture>,u:any,seat:number)=>f.api(teacher,"Open",{user_id:u.id,seat,confirm:"OPEN_ONE_WINDOW"});
+const open=(f:ReturnType<typeof fixture>,u:any,seat:number)=>f.api(teacher,"Open",{template_id:labId,user_id:u.id,seat,confirm:"OPEN_ONE_WINDOW"});
 const start=(f:ReturnType<typeof fixture>,u:any,id:string)=>f.api(u,"Start",{case_id:id,confirm:"START_ONE_SEAT"});
 
 Deno.test("two assigned capstones isolate rosters, private guests, submissions, marking, and retained scores",()=>withFixture(async f=>{
@@ -142,6 +142,7 @@ Deno.test("expired or unbound attempts cannot perform guest actions, and cleanup
 }));
 
 Deno.test("reservation fails closed for unreviewed weights, wrong account, ambiguous seat or non-learner",()=>withFixture(async f=>{
+  equal((await f.api(teacher,"Open",{template_id:"different",user_id:a.id,seat:1,confirm:"OPEN_ONE_WINDOW"})).status,409);
   equal((await open(f,a,3)).status,400);equal((await open(f,teacher,1)).status,400);
   equal((await f.api(a,"Open",{user_id:b.id,seat:2,confirm:"OPEN_ONE_WINDOW"})).status,403);
   f.tables.LabTemplate[0]=structuredClone(f.tables.LabTemplate[0]);
