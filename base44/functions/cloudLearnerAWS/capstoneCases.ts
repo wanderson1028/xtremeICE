@@ -24,8 +24,15 @@ function freezeTemplate(t:any) {
   if (!t?.tags?.includes("aws-ir-capstone") || !Array.isArray(t.lab_content?.tasks)) throw invalid("The reviewed capstone is unavailable.",409);
   const tasks=t.lab_content.tasks.map((task:any)=>({id:task.id,title:task.title,instructions:task.instructions,
     criteria:(task.validation_criteria || []).map((c:any)=>({check:c.check,description:c.description,points:c.points}))}));
+  const groups=[["correlation","impact"],["reason","blocked","available"],["integrity","containment","handoff"]];
+  const validTaskWeights=tasks.every((task:any,i:number)=>{
+    const checks=task.criteria.map((c:any)=>c.check);
+    const total=task.criteria.reduce((sum:number,c:any)=>sum+c.points,0);
+    const authored=t.lab_content.tasks[i].points;
+    return groups[i]?.length===checks.length && groups[i].every(key=>checks.includes(key)) && (authored==null || authored===total);
+  });
   const criteria=tasks.flatMap((task:any)=>task.criteria);
-  if (tasks.map((task:any)=>task.id).join(",")!=="timeline,contain,recover" || criteria.length!==8 ||
+  if (tasks.map((task:any)=>task.id).join(",")!=="timeline,contain,recover" || !validTaskWeights || criteria.length!==8 ||
       new Set(criteria.map((c:any)=>c.check)).size!==8 || criteria.some((c:any)=>weights[c.check]!==c.points) ||
       !Number.isFinite(t.passing_score) || t.passing_score<0 || t.passing_score>100) throw invalid("Review the changed rubric before opening seats.",409);
   return {title:t.title,tasks,pass:t.passing_score};
