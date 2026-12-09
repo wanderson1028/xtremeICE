@@ -1,0 +1,97 @@
+{
+  "title": "Security+ incident response capstone",
+  "difficulty": "Advanced",
+  "estimated_duration_minutes": 60,
+  "status": "draft",
+  "tags": [
+    "security-plus-v7",
+    "aws-ir-capstone"
+  ],
+  "nice_category": "Protect and Defend",
+  "passing_score": 80,
+  "description": "Investigate an altered operations report across a client, an inline firewall and an application server.",
+  "objectives": [
+    "4.8 — Explain analysis, containment and recovery decisions.",
+    "4.9 — Correlate firewall and application evidence.",
+    "4.5 — Apply a narrow firewall policy and test required traffic."
+  ],
+  "lab_content": {
+    "scenario": "Employees can open the operations report, but its release status is wrong. The incident desk supplied two synthetic UTC logs and a trusted file digest. Preserve the evidence, contain the management path and restore the approved report while keeping the employee service available.",
+    "success_criteria": "Submit an incident timeline, a containment rationale, paired connectivity results, a verified recovery and a handoff.",
+    "tasks": [
+      {
+        "id": "timeline",
+        "title": "Reconstruct the incident",
+        "task_type": "Analysis",
+        "points": 30,
+        "instructions": "On the client, review the supplied firewall and application evidence. Submit the UTC sequence, affected file and one limitation of what the records establish.",
+        "order": 1,
+        "is_required": true,
+        "validation_criteria": [
+          {
+            "check": "correlation",
+            "description": "Cite the management connection and matching application session in order.",
+            "points": 15
+          },
+          {
+            "check": "impact",
+            "description": "Identify the changed file and distinguish observed facts from attribution.",
+            "points": 15
+          }
+        ]
+      },
+      {
+        "id": "contain",
+        "title": "Contain the management path",
+        "task_type": "Configuration",
+        "points": 35,
+        "instructions": "Record your containment decision and expected impact. Apply the narrow containment policy to the firewall. From the client, test the management service and the employee application.",
+        "order": 2,
+        "is_required": true,
+        "validation_criteria": [
+          {
+            "check": "reason",
+            "description": "Explain how the selected rule contains the incident while preserving employee access.",
+            "points": 10
+          },
+          {
+            "check": "blocked",
+            "description": "Show that management was reachable before containment and denied afterward.",
+            "points": 15
+          },
+          {
+            "check": "available",
+            "description": "Confirm the application remains reachable after the change.",
+            "points": 10
+          }
+        ]
+      },
+      {
+        "id": "recover",
+        "title": "Restore and verify the report",
+        "task_type": "Verification",
+        "points": 35,
+        "instructions": "Restore the approved backup on the server using the separate administration path. Retrieve the report from the client, compare its digest with the supplied baseline and retest containment. Submit the results and one follow-up action.",
+        "order": 3,
+        "is_required": true,
+        "validation_criteria": [
+          {
+            "check": "integrity",
+            "description": "The client retrieves the report and its digest matches the approved baseline.",
+            "points": 15
+          },
+          {
+            "check": "containment",
+            "description": "The management service remains blocked after recovery.",
+            "points": 10
+          },
+          {
+            "check": "handoff",
+            "description": "Explain the recovery evidence and propose a relevant follow-up.",
+            "points": 10
+          }
+        ]
+      }
+    ]
+  }
+}
