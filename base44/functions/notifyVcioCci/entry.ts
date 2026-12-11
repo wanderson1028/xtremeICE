@@ -1,6 +1,9 @@
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.54";
-import { secrets } from "base44:runtime";
-import { normalizeCciAssessment } from "../../shared/cciVcioExport.ts";
+import {
+  attemptCciDelivery,
+  ensureCciDelivery,
+  getOrganization,
+} from "../../shared/cciVcioDelivery.ts";
 
 export default async function(req) {
   try {
@@ -22,42 +25,29 @@ export default async function(req) {
     );
     if (!assessment) return Response.json({ error: "Assessment not found" }, { status: 404 });
 
-    const target = secrets.get("VCIO_CCI_WEBHOOK_URL") || "";
-    const sharedSecret = secrets.get("VCIO_CCI_SHARED_SECRET") || "";
-    if (!target || !sharedSecret) {
-      return Response.json({ error: "vCIO CCI connection is not configured" }, { status: 503 });
-    }
-
-    const response = await fetch(target, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-vcio-cci-secret": sharedSecret,
-      },
-      body: JSON.stringify({
-        event_type: "assessment.updated",
-        occurred_at: new Date().toISOString(),
-        source_organization_id: String(assessment.organization_id || ""),
-        source_assessment_id: String(assessment.id),
-        assessment: normalizeCciAssessment(assessment),
-      }),
-      signal: AbortSignal.timeout(15000),
-    });
-
-    const responseBody = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      return Response.json({
-        error: "vCIO intake rejected the assessment update",
-        upstream_status: response.status,
-        upstream_code: responseBody?.code || null,
-      }, { status: 502 });
-    }
+    const organization = await getOrganization(base44, assessment.organization_id);
+    const organizationDomain = organization?.domain || "";
+    const delivery = await ensureCciDelivery(base44, assessment, organizationDomain);
+    const result = await attemptCciDelivery(
+      base44,
+      delivery,
+      assessment,
+      organizationDomain,
+    );
 
     return Response.json({
-      success: true,
+      success: result.status === "delivered",
+      status: result.status,
+      event_key: result.event_key,
       source_assessment_id: String(assessment.id),
-      delivered_at: new Date().toISOString(),
-      intake_status: responseBody?.status || "accepted",
+      source_organization_id: String(assessment.organization_id || ""),
+      source_organization_domain: String(result.delivery?.organization_domain || ""),
+      attempt_count: Number(result.delivery?.attempt_count || 0),
+      delivered_at: result.delivered_at || result.delivery?.delivered_at || null,
+      next_attempt_at: result.delivery?.next_attempt_at || null,
+      upstream_status: result.upstream_status || null,
+      intake_status: result.intake_status || null,
+      error: result.error || result.delivery?.last_error || null,
     });
   } catch (error) {
     return Response.json({ error: error instanceof Error ? error.message : String(error) }, { status: 500 });
