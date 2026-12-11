@@ -9,6 +9,22 @@ function text(value, max = 4000) {
   return String(value ?? "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
 }
 
+export function normalizeOrganizationDomain(value) {
+  const raw = text(value, 500).toLowerCase();
+  if (!raw) return "";
+  try {
+    const parsed = new URL(raw.includes("://") ? raw : `https://${raw}`);
+    return parsed.hostname.replace(/^www\./, "").replace(/\.$/, "");
+  } catch {
+    return raw
+      .replace(/^https?:\/\//, "")
+      .split("/")[0]
+      .split(":")[0]
+      .replace(/^www\./, "")
+      .replace(/\.$/, "");
+  }
+}
+
 function stageFrom(row) {
   const explicit = text(row?.lifecycle_stage, 64);
   if (STAGES.has(explicit)) return explicit;
@@ -73,8 +89,9 @@ function normalizeAttack(item, assessmentId, index) {
   };
 }
 
-export function normalizeCciAssessment(row) {
+export function normalizeCciAssessment(row, sourceOrganizationDomain = "") {
   const assessmentId = text(row?.id, 200);
+  const organizationDomain = normalizeOrganizationDomain(sourceOrganizationDomain);
   const vulnerabilityFindings = Array.isArray(row?.vulnerability_findings) ? row.vulnerability_findings : [];
   const pentestFindings = Array.isArray(row?.pentest_findings) ? row.pentest_findings : [];
   const attacks = Array.isArray(row?.attack_evidence) ? row.attack_evidence : [];
@@ -92,6 +109,7 @@ export function normalizeCciAssessment(row) {
     source_assessment_id: assessmentId,
     source_organization_id: text(row?.organization_id, 200),
     source_organization_name: text(row?.business_name, 500),
+    source_organization_domain: organizationDomain,
     assessment_name: text(row?.business_name ? row.business_name + " Security Assessment" : "CCI Assessment", 500),
     source_status: text(row?.status, 64),
     lifecycle_stage: stageFrom(row),
@@ -101,7 +119,7 @@ export function normalizeCciAssessment(row) {
     analyzed_at: row?.analyzed_at || null,
     finalized_at: row?.finalized_at || (row?.status === "completed" ? row?.analyzed_at || row?.updated_date || null : null),
     closed_at: row?.closed_at || null,
-    source_updated_at: row?.updated_date || row?.profile_updated_at || row?.analyzed_at || null,
+    source_updated_at: row?.updated_date || row?.profile_updated_at || row?.analyzed_at || row?.created_date || null,
     revision_number: Number(row?.revision_number || 1),
     is_current_rating: row?.is_current_rating === true,
     final_score: Number.isFinite(Number(row?.final_score)) ? Number(row.final_score) : null,
