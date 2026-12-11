@@ -1,6 +1,9 @@
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.54";
 import { secrets } from "base44:runtime";
-import { normalizeCciAssessment } from "../../shared/cciVcioExport.ts";
+import {
+  normalizeCciAssessment,
+  normalizeOrganizationDomain,
+} from "../../shared/cciVcioExport.ts";
 
 function rows(result) {
   if (Array.isArray(result)) return result;
@@ -10,7 +13,7 @@ function rows(result) {
 async function digest(value) {
   const bytes = new TextEncoder().encode(String(value || ""));
   const hash = await crypto.subtle.digest("SHA-256", bytes);
-  return Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, "0")).join("");
+  return Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
 async function authorized(req) {
@@ -43,6 +46,7 @@ export default async function(req) {
         byId.set(String(organization.id), {
           source_organization_id: String(organization.id),
           source_organization_name: String(organization.name || "Unnamed organization"),
+          source_organization_domain: normalizeOrganizationDomain(organization.domain),
           status: String(organization.status || "active"),
           assessment_count: 0,
           last_assessment_at: null,
@@ -55,6 +59,7 @@ export default async function(req) {
         const existing = byId.get(id) || {
           source_organization_id: id,
           source_organization_name: String(assessment.business_name || "Unnamed organization"),
+          source_organization_domain: "",
           status: "active",
           assessment_count: 0,
           last_assessment_at: null,
@@ -86,11 +91,17 @@ export default async function(req) {
     const limit = Math.min(25, Math.max(1, Number(body?.limit) || 10));
     const changedAfter = body?.changed_after ? new Date(body.changed_after) : null;
 
-    const result = await base44.asServiceRole.entities.CCIAssessment.filter(
-      { organization_id: sourceOrganizationId },
-      { sort: "-updated_date", limit: 500 },
-    );
-    let assessments = rows(result);
+    const [assessmentResult, organization] = await Promise.all([
+      base44.asServiceRole.entities.CCIAssessment.filter(
+        { organization_id: sourceOrganizationId },
+        { sort: "-updated_date", limit: 500 },
+      ),
+      base44.asServiceRole.entities.Organization.get(sourceOrganizationId).catch((error) =>
+        error?.status === 404 ? null : Promise.reject(error),
+      ),
+    ]);
+
+    let assessments = rows(assessmentResult);
     if (changedAfter && !Number.isNaN(changedAfter.getTime())) {
       assessments = assessments.filter((row) => {
         const stamp = new Date(row.updated_date || row.analyzed_at || row.created_date || 0);
@@ -98,12 +109,16 @@ export default async function(req) {
       });
     }
 
-    const page = assessments.slice(cursor, cursor + limit).map(normalizeCciAssessment);
+    const organizationDomain = normalizeOrganizationDomain(organization?.domain);
+    const page = assessments
+      .slice(cursor, cursor + limit)
+      .map((assessment) => normalizeCciAssessment(assessment, organizationDomain));
     const nextCursor = cursor + page.length;
 
     return Response.json({
       source: "Xtreme I.C.E. CFRS/CCI",
       source_organization_id: sourceOrganizationId,
+      source_organization_domain: organizationDomain,
       assessments: page,
       cursor,
       next_cursor: nextCursor < assessments.length ? nextCursor : null,
