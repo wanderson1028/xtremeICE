@@ -1,0 +1,48 @@
+{
+  "name": "CCI to vCIO Delivery Retry and Backfill",
+  "description": "Every five minutes, backfills missing CCI delivery events and retries queued vCIO deliveries with bounded backoff.",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "*/5 * * * *",
+      "one_time_date": null,
+      "timezone": "UTC",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "cci_to_vcio_delivery_retry_and_backfill",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "retry_and_backfill": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "retryCciVcioDeliveries",
+            "args": {
+              "backfill_limit": 100,
+              "retry_limit": 25
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Retry and backfill CCI deliveries",
+            "description": "Queues missing assessments and retries due vCIO events."
+          }
+        }
+      }
+    ]
+  }
+}
