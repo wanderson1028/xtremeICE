@@ -1,0 +1,109 @@
+{
+  "name": "CciVcioDelivery",
+  "type": "object",
+  "properties": {
+    "event_key": {
+      "type": "string",
+      "description": "Deterministic delivery identity: CCI assessment id, revision, and source update timestamp"
+    },
+    "assessment_id": {
+      "type": "string"
+    },
+    "organization_id": {
+      "type": "string"
+    },
+    "organization_domain": {
+      "type": "string"
+    },
+    "revision_number": {
+      "type": "number",
+      "default": 1
+    },
+    "source_updated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "occurred_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "processing",
+        "delivered",
+        "queued",
+        "dead_letter",
+        "superseded"
+      ],
+      "enumColors": [
+        "gray",
+        "blue",
+        "green",
+        "yellow",
+        "red",
+        "purple"
+      ],
+      "default": "pending"
+    },
+    "attempt_count": {
+      "type": "number",
+      "default": 0
+    },
+    "next_attempt_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "last_attempt_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "delivered_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "last_http_status": {
+      "type": "number"
+    },
+    "response_code": {
+      "type": "string"
+    },
+    "last_error": {
+      "type": "string"
+    },
+    "payload_version": {
+      "type": "string",
+      "default": "1"
+    }
+  },
+  "required": [
+    "event_key",
+    "assessment_id",
+    "organization_id",
+    "state",
+    "attempt_count"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
