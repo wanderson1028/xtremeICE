@@ -2,6 +2,7 @@ import { secrets } from "base44:runtime";
 import { normalizeCciAssessment, normalizeOrganizationDomain } from "./cciVcioExport.ts";
 
 export const MAX_CCI_DELIVERY_ATTEMPTS = 8;
+const VCIO_INTAKE_TIMEOUT_MS = 90000;
 const RETRY_MINUTES = [5, 15, 60, 180, 720, 1440, 1440, 1440];
 
 export function entityRows(result) {
@@ -193,7 +194,7 @@ export async function attemptCciDelivery(base44, delivery, assessment, organizat
         "x-cci-event-key": delivery.event_key,
       },
       body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(15000),
+      signal: AbortSignal.timeout(VCIO_INTAKE_TIMEOUT_MS),
     });
 
     const responseText = await response.text();
@@ -252,7 +253,7 @@ export async function attemptCciDelivery(base44, delivery, assessment, organizat
     const exhausted = attemptCount >= MAX_CCI_DELIVERY_ATTEMPTS;
     const state = exhausted ? "dead_letter" : "queued";
     const message = error?.name === "TimeoutError"
-      ? "vCIO intake request timed out after 15 seconds."
+      ? "vCIO intake request timed out after 90 seconds."
       : clean(error instanceof Error ? error.message : String(error), 2000);
     const updated = await markDelivery(base44, delivery.id, {
       state,
