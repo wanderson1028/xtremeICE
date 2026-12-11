@@ -64,8 +64,7 @@ export async function ensureCciDelivery(base44, assessment, organizationDomain =
         base44.asServiceRole.entities.CciVcioDelivery.update(row.id, {
           state: "superseded",
           last_error: "Duplicate outbox event superseded by the primary event record.",
-          next_attempt_at: null,
-        })
+                  })
       ));
     }
     const domain = normalizeOrganizationDomain(organizationDomain);
@@ -117,8 +116,7 @@ export async function markDeliveryDeadLetter(base44, delivery, message, status =
   return markDelivery(base44, delivery.id, {
     state: "dead_letter",
     attempt_count: attempts,
-    next_attempt_at: null,
-    last_http_status: status || null,
+        last_http_status: status || null,
     response_code: clean(code, 200),
     last_error: clean(message, 2000),
   });
@@ -141,8 +139,7 @@ export async function attemptCciDelivery(base44, delivery, assessment, organizat
     const superseded = await markDelivery(base44, delivery.id, {
       state: "superseded",
       organization_domain: normalizedDomain,
-      next_attempt_at: null,
-      last_error: `Superseded by newer CCI event ${currentEventKey}`,
+            last_error: `Superseded by newer CCI event ${currentEventKey}`,
     });
     return { status: "superseded", delivery: superseded, event_key: delivery.event_key };
   }
@@ -162,8 +159,7 @@ export async function attemptCciDelivery(base44, delivery, assessment, organizat
     state: "processing",
     attempt_count: attemptCount,
     last_attempt_at: attemptedAt,
-    next_attempt_at: null,
-    organization_domain: normalizedDomain,
+        organization_domain: normalizedDomain,
     last_error: "",
   });
 
@@ -174,8 +170,7 @@ export async function attemptCciDelivery(base44, delivery, assessment, organizat
       state: "dead_letter",
       attempt_count: attemptCount,
       last_attempt_at: attemptedAt,
-      next_attempt_at: null,
-      last_http_status: null,
+            last_http_status: 0,
       response_code: "connection_not_configured",
       last_error: "VCIO_CCI_WEBHOOK_URL or VCIO_CCI_SHARED_SECRET is not configured.",
     });
@@ -216,8 +211,7 @@ export async function attemptCciDelivery(base44, delivery, assessment, organizat
         attempt_count: attemptCount,
         last_attempt_at: attemptedAt,
         delivered_at: deliveredAt,
-        next_attempt_at: null,
-        last_http_status: response.status,
+                last_http_status: response.status,
         response_code: clean(responseBody?.code || responseBody?.status || "accepted", 200),
         last_error: "",
       });
@@ -242,7 +236,7 @@ export async function attemptCciDelivery(base44, delivery, assessment, organizat
       state,
       attempt_count: attemptCount,
       last_attempt_at: attemptedAt,
-      next_attempt_at: state === "queued" ? nextAttemptAt(attemptCount) : null,
+      ...(state === "queued" ? { next_attempt_at: nextAttemptAt(attemptCount) } : {}),
       last_http_status: response.status,
       response_code: clean(responseBody?.code || responseBody?.status, 200),
       last_error: message,
@@ -264,8 +258,8 @@ export async function attemptCciDelivery(base44, delivery, assessment, organizat
       state,
       attempt_count: attemptCount,
       last_attempt_at: attemptedAt,
-      next_attempt_at: state === "queued" ? nextAttemptAt(attemptCount) : null,
-      last_http_status: null,
+      ...(state === "queued" ? { next_attempt_at: nextAttemptAt(attemptCount) } : {}),
+      last_http_status: 0,
       response_code: error?.name === "TimeoutError" ? "timeout" : "network_error",
       last_error: message,
     });
